@@ -1,0 +1,30 @@
+# ── Core ──────────────────────────────────────────────────────────────
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.0
+
+# ── HTTP client (for Qdrant raw requests + web scraping) ──────────────
+httpx>=0.27
+
+# ── MongoDB ───────────────────────────────────────────────────────────
+motor>=3.4                 # async MongoDB driver
+pymongo>=4.7
+
+# ── ML / Embeddings (all local) ──────────────────────────────────────
+torch>=2.1
+transformers>=4.40
+Pillow>=10.0
+librosa>=0.10              # audio loading
+soundfile>=0.12            # audio backend for librosa
+
+# ── Document processing ──────────────────────────────────────────────
+pdfplumber>=0.11
+python-docx>=1.1
+beautifulsoup4>=4.12
+
+# ── File watcher ──────────────────────────────────────────────────────
+watchdog>=4.0
+
+# ── Utilities ─────────────────────────────────────────────────────────
+python-multipart>=0.0.9    # for FastAPI file uploads
+numpy>=1.26
