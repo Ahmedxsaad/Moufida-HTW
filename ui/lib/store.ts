@@ -1,42 +1,41 @@
 import { create } from "zustand";
-import type { PanelId, MemoryNode, GraphEdge, CopilotMessage, AgentStatus, IndexedFile } from "./types";
+import type {
+  PanelId,
+  MemoryNode,
+  GraphEdge,
+  CopilotMessage,
+  AgentStatus,
+  AgentState,
+  IndexedFile,
+} from "./types";
 
 // ─── UI Store ─────────────────────────────────────────────────
 
 interface UIState {
   visiblePanels: Set<PanelId>;
+  activePanel: PanelId | null;
   togglePanel: (id: PanelId) => void;
   showPanel: (id: PanelId) => void;
   hidePanel: (id: PanelId) => void;
   hideAllPanels: () => void;
-  dockPosition: { x: number; y: number };
-  setDockPosition: (pos: { x: number; y: number }) => void;
+  setActivePanel: (id: PanelId | null) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
   visiblePanels: new Set<PanelId>(),
+  activePanel: null,
   togglePanel: (id) =>
     set((s) => {
-      const next = new Set(s.visiblePanels);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return { visiblePanels: next };
+      const isActive = s.activePanel === id;
+      return { activePanel: isActive ? null : id };
     }),
-  showPanel: (id) =>
-    set((s) => {
-      const next = new Set(s.visiblePanels);
-      next.add(id);
-      return { visiblePanels: next };
-    }),
+  showPanel: (id) => set({ activePanel: id }),
   hidePanel: (id) =>
-    set((s) => {
-      const next = new Set(s.visiblePanels);
-      next.delete(id);
-      return { visiblePanels: next };
-    }),
-  hideAllPanels: () => set({ visiblePanels: new Set() }),
-  dockPosition: { x: 20, y: 20 },
-  setDockPosition: (pos) => set({ dockPosition: pos }),
+    set((s) => ({
+      activePanel: s.activePanel === id ? null : s.activePanel,
+    })),
+  hideAllPanels: () => set({ activePanel: null }),
+  setActivePanel: (id) => set({ activePanel: id }),
 }));
 
 // ─── Graph Store ──────────────────────────────────────────────
@@ -102,7 +101,7 @@ export const useCopilotStore = create<CopilotState>((set) => ({
       isStreaming: false,
       messages: [
         ...s.messages,
-        { role: "assistant", content: s.streamingContent },
+        { role: "assistant" as const, content: s.streamingContent },
       ],
       streamingContent: "",
     })),
@@ -116,10 +115,15 @@ interface BackendState {
   indexProgress: number;
   agents: AgentStatus[];
   files: IndexedFile[];
+  pointCount: number | null;
+  watchedDirs: string[];
   setConnected: (v: boolean) => void;
   setIndexProgress: (p: number) => void;
-  updateAgent: (name: string, state: AgentStatus["state"]) => void;
+  updateAgent: (name: string, state: AgentState) => void;
+  setAgents: (agents: AgentStatus[]) => void;
   setFiles: (files: IndexedFile[]) => void;
+  setPointCount: (n: number | null) => void;
+  setWatchedDirs: (dirs: string[]) => void;
 }
 
 export const useBackendStore = create<BackendState>((set) => ({
@@ -127,6 +131,8 @@ export const useBackendStore = create<BackendState>((set) => ({
   indexProgress: 0,
   agents: [],
   files: [],
+  pointCount: null,
+  watchedDirs: [],
   setConnected: (v) => set({ connected: v }),
   setIndexProgress: (p) => set({ indexProgress: p }),
   updateAgent: (name, state) =>
@@ -139,5 +145,8 @@ export const useBackendStore = create<BackendState>((set) => ({
       }
       return { agents: [...s.agents, { name, state }] };
     }),
+  setAgents: (agents) => set({ agents }),
   setFiles: (files) => set({ files }),
+  setPointCount: (n) => set({ pointCount: n }),
+  setWatchedDirs: (dirs) => set({ watchedDirs: dirs }),
 }));

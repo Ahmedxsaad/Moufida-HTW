@@ -1,9 +1,15 @@
-// ─── Core Types ───────────────────────────────────────────────
+// ─── Panel & UI Types ────────────────────────────────────────
+
+export type PanelId = "copilot" | "graph" | "files" | "agents" | "settings";
+
+// ─── Core Memory/Graph Types ─────────────────────────────────
 
 export interface MemoryNode {
   id: string;
   label: string;
-  type: "file" | "note" | "conversation" | "web" | "agent";
+  type: string; // file_type from backend: text, pdf, image, audio, etc.
+  summary?: string;
+  color?: string;
   lastSeen: string;
 }
 
@@ -14,30 +20,64 @@ export interface GraphEdge {
   reason: string;
 }
 
+// ─── Copilot Types ───────────────────────────────────────────
+
 export interface CopilotMessage {
+  id?: string;
   role: "user" | "assistant" | "system";
   content: string;
   references?: string[];
+  timestamp?: number;
 }
+
+// ─── Agent Types ─────────────────────────────────────────────
+
+export type AgentState = "idle" | "indexing" | "thinking" | "running" | "error" | "completed";
 
 export interface AgentStatus {
   name: string;
-  state: "idle" | "indexing" | "thinking" | "running" | "error";
+  state: AgentState;
+  progress?: number;
+  description?: string;
+  processedCount?: number;
+  taskLabel?: string;
 }
+
+// ─── File Types ──────────────────────────────────────────────
 
 export interface IndexedFile {
   path: string;
   name: string;
-  indexedAt: string;
+  file_type: string;
+  summary?: string;
+  file_size?: number;
+  created_at?: string;
+  qdrant_id?: number;
+  indexedAt?: string;
 }
 
-export type PanelId = "copilot" | "graph" | "files" | "agents" | "settings";
+// ─── Backend Types ───────────────────────────────────────────
 
-// ─── WebSocket Event Types ────────────────────────────────────
+export interface BackendStatus {
+  service: string;
+  qdrant_reachable: boolean;
+  points_in_qdrant: number | null;
+  watched_directories: string[];
+}
+
+export interface SearchResult {
+  id: number;
+  score: number;
+  payload: Record<string, unknown>;
+  explanation?: string;
+}
+
+// ─── WebSocket Event Types ───────────────────────────────────
 
 export type WSEvent =
   | { type: "node_added"; node: MemoryNode }
   | { type: "edge_added"; edge: GraphEdge }
   | { type: "index_progress"; percent: number }
-  | { type: "agent_status"; name: string; state: AgentStatus["state"] }
+  | { type: "agent_status"; name: string; state: AgentState }
   | { type: "llm_token"; token: string };
+

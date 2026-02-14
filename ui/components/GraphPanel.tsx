@@ -1,24 +1,44 @@
 "use client";
+// ============================================================
+// GraphPanel — NVIDIA-styled knowledge graph with Sigma.js
+// ============================================================
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import Graph from "graphology";
 import Sigma from "sigma";
+import { Network, RefreshCw, Hammer, Loader2 } from "lucide-react";
 import { useGraphStore } from "@/lib/store";
-import { fetchGraph } from "@/lib/api";
+import { fetchGraph, rebuildGraph, fetchModalityColors } from "@/lib/api";
 
-const NODE_COLORS: Record<string, string> = {
-  file: "#39ff14",
-  note: "#00ffff",
-  conversation: "#ff00ff",
-  web: "#ffe600",
-  agent: "#ff6a00",
+// Default NVIDIA-themed colors per modality
+const DEFAULT_NODE_COLORS: Record<string, string> = {
+  text: "#76b900",   // nvidia green
+  pdf: "#ef4444",    // red
+  image: "#f472b6",  // pink
+  audio: "#c084fc",  // purple
+  video: "#60a5fa",  // blue
+  code: "#a3e635",   // lime
+  html: "#06b6d4",   // cyan
+  webpage: "#14b8a6", // teal
+  docx: "#3b82f6",   // blue
+  unknown: "#a1a1a1", // gray
 };
 
 export default function GraphPanel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const sigmaRef = useRef<Sigma | null>(null);
   const graphRef = useRef<Graph | null>(null);
-  const { nodes, edges, focusedNodeId, focusNode, addNode } = useGraphStore();
+  const { nodes, edges, focusedNodeId, focusNode } = useGraphStore();
+  const [nodeColors, setNodeColors] = useState(DEFAULT_NODE_COLORS);
+  const [isRebuilding, setIsRebuilding] = useState(false);
+  const [stats, setStats] = useState({ nodes: 0, edges: 0 });
+
+  // Fetch modality colors from backend
+  useEffect(() => {
+    fetchModalityColors()
+      .then((colors) => setNodeColors({ ...DEFAULT_NODE_COLORS, ...colors }))
+      .catch(() => {});
+  }, []);
 
   // Initialize Sigma
   useEffect(() => {
@@ -29,11 +49,11 @@ export default function GraphPanel() {
 
     const sigma = new Sigma(graph, containerRef.current, {
       renderLabels: true,
-      labelColor: { color: "#e0e6f0" },
+      labelColor: { color: "#e5e5e5" },
       labelSize: 11,
-      labelFont: "JetBrains Mono, monospace",
-      defaultNodeColor: "#00ffff",
-      defaultEdgeColor: "rgba(0, 255, 255, 0.15)",
+      labelFont: "system-ui, sans-serif",
+      defaultNodeColor: "#76b900",
+      defaultEdgeColor: "rgba(118, 185, 0, 0.15)",
       defaultEdgeType: "line",
       defaultNodeType: "circle",
       stagePadding: 40,
@@ -70,7 +90,7 @@ export default function GraphPanel() {
           x: Math.random() * 800 - 400,
           y: Math.random() * 600 - 300,
           size: 8,
-          color: NODE_COLORS[node.type] || "#00ffff",
+          color: node.color || nodeColors[node.type] || nodeColors.unknown,
           type: "circle",
         });
       }
@@ -83,13 +103,14 @@ export default function GraphPanel() {
         graph.addEdgeWithKey(key, edge.from, edge.to, {
           weight: edge.weight,
           size: Math.max(1, edge.weight * 2),
-          color: `rgba(0, 255, 255, ${Math.min(0.6, edge.weight * 0.3)})`,
+          color: `rgba(118, 185, 0, ${Math.min(0.6, edge.weight * 0.3)})`,
         });
       }
     });
 
+    setStats({ nodes: graph.order, edges: graph.size });
     sigmaRef.current?.refresh();
-  }, [nodes, edges]);
+  }, [nodes, edges, nodeColors]);
 
   // Handle focused node highlighting
   useEffect(() => {
@@ -110,23 +131,23 @@ export default function GraphPanel() {
             zIndex: 2,
           };
         }
-        return { ...attrs, color: "rgba(80,80,120,0.3)", size: 5, zIndex: 0 };
+        return { ...attrs, color: "rgba(80,80,80,0.3)", size: 5, zIndex: 0 };
       });
 
       sigma.setSetting("edgeReducer", (edge, attrs) => {
         const src = graph.source(edge);
         const tgt = graph.target(edge);
         if (neighbors.has(src) && neighbors.has(tgt)) {
-          return { ...attrs, color: "rgba(0, 255, 255, 0.6)", size: 2 };
+          return { ...attrs, color: "rgba(118, 185, 0, 0.6)", size: 2 };
         }
-        return { ...attrs, color: "rgba(40,40,60,0.1)", size: 0.5 };
+        return { ...attrs, color: "rgba(40,40,40,0.1)", size: 0.5 };
       });
 
       // Camera focus
       const nodeAttrs = graph.getNodeAttributes(focusedNodeId);
       sigma.getCamera().animate(
         { x: nodeAttrs.x, y: nodeAttrs.y, ratio: 0.5 },
-        { duration: 400 }
+        { duration: 400 },
       );
     } else {
       sigma.setSetting("nodeReducer", null);
@@ -160,7 +181,7 @@ export default function GraphPanel() {
         if (!velocities.has(id)) velocities.set(id, { vx: 0, vy: 0 });
       });
 
-      // Repulsion between all node pairs
+      // Repulsion between all pairs
       for (let i = 0; i < nodeIds.length; i++) {
         for (let j = i + 1; j < nodeIds.length; j++) {
           const a = graph.getNodeAttributes(nodeIds[i]);
@@ -179,7 +200,7 @@ export default function GraphPanel() {
       }
 
       // Attraction along edges
-      graph.forEachEdge((_, attrs, src, tgt) => {
+      graph.forEachEdge((_edge, _attrs, src, tgt) => {
         const a = graph.getNodeAttributes(src);
         const b = graph.getNodeAttributes(tgt);
         const dx = b.x - a.x;
@@ -209,17 +230,19 @@ export default function GraphPanel() {
     };
 
     requestAnimationFrame(step);
-    return () => { running = false; };
+    return () => {
+      running = false;
+    };
   }, []);
 
-  // Load initial graph from API
+  // Load graph from backend
   const loadGraph = useCallback(async () => {
     try {
       const data = await fetchGraph();
       useGraphStore.getState().setNodes(data.nodes);
       useGraphStore.getState().setEdges(data.edges);
     } catch {
-      // Backend not available yet — that's fine
+      // Backend not available yet
     }
   }, []);
 
@@ -227,31 +250,74 @@ export default function GraphPanel() {
     loadGraph();
   }, [loadGraph]);
 
+  const handleRebuild = useCallback(async () => {
+    setIsRebuilding(true);
+    try {
+      await rebuildGraph();
+      await loadGraph();
+    } catch {
+      // ignore
+    } finally {
+      setIsRebuilding(false);
+    }
+  }, [loadGraph]);
+
   return (
-    <div className="glass-panel panel-enter fixed inset-16 z-[800] flex flex-col overflow-hidden">
+    <div className="flex h-full flex-col gap-3">
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-cyber-border">
-        <span className="text-lg">🌐</span>
-        <span className="text-sm font-semibold text-cyber-cyan neon-text">KNOWLEDGE GRAPH</span>
-        <div className="flex-1" />
-        <div className="flex gap-2 text-[10px] text-cyber-dim">
-          <span>{nodes.size} nodes</span>
-          <span>{edges.length} edges</span>
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+          <Network size={20} className="text-[#76b900]" />
+          Knowledge Graph
+        </h2>
+        <div className="flex items-center gap-3">
+          <div className="flex gap-2 text-[10px] text-gray-500">
+            <span>{stats.nodes} nodes</span>
+            <span>{stats.edges} edges</span>
+          </div>
+          <button
+            onClick={loadGraph}
+            className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            aria-label="Refresh graph"
+          >
+            <RefreshCw size={14} />
+          </button>
+          <button
+            onClick={handleRebuild}
+            disabled={isRebuilding}
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-gray-400 hover:bg-white/10 hover:text-[#76b900] transition disabled:opacity-30 cursor-pointer"
+          >
+            {isRebuilding ? <Loader2 size={14} className="animate-spin" /> : <Hammer size={14} />}
+            Rebuild
+          </button>
         </div>
       </div>
 
+      {/* Color legend */}
+      <div className="flex flex-wrap gap-2 text-[9px]">
+        {Object.entries(nodeColors).slice(0, 6).map(([type, color]) => (
+          <div key={type} className="flex items-center gap-1">
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color }} />
+            <span className="text-gray-500">{type}</span>
+          </div>
+        ))}
+      </div>
+
       {/* Graph canvas */}
-      <div ref={containerRef} className="flex-1 w-full" />
+      <div ref={containerRef} className="flex-1 w-full rounded-xl border border-white/10 bg-black/40 min-h-[300px]" />
 
       {/* Focused node info */}
       {focusedNodeId && nodes.has(focusedNodeId) && (
-        <div className="absolute bottom-4 left-4 glass-panel px-4 py-3 max-w-xs">
-          <div className="text-xs text-cyber-dim mb-1">FOCUSED</div>
-          <div className="text-sm text-cyber-cyan font-semibold">
+        <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+          <div className="text-[10px] text-gray-500 mb-1">FOCUSED NODE</div>
+          <div className="text-sm text-[#76b900] font-semibold">
             {nodes.get(focusedNodeId)!.label}
           </div>
-          <div className="text-xs text-cyber-dim mt-1">
-            {nodes.get(focusedNodeId)!.type} · {nodes.get(focusedNodeId)!.lastSeen}
+          <div className="text-xs text-gray-400 mt-1">
+            {nodes.get(focusedNodeId)!.type}
+            {nodes.get(focusedNodeId)!.summary && (
+              <span className="ml-2 text-gray-500">{nodes.get(focusedNodeId)!.summary?.slice(0, 100)}</span>
+            )}
           </div>
         </div>
       )}

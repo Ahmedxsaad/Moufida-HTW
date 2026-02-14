@@ -1,9 +1,7 @@
 import type { WSEvent } from "./types";
-import { useGraphStore } from "./store";
-import { useCopilotStore } from "./store";
-import { useBackendStore } from "./store";
+import { useGraphStore, useCopilotStore, useBackendStore } from "./store";
 
-const WS_URL = "ws://127.0.0.1:8000/events";
+const WS_URL = "ws://127.0.0.1:8100/events";
 
 let socket: WebSocket | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -35,30 +33,35 @@ function handleMessage(data: WSEvent) {
 export function connectWebSocket() {
   if (socket?.readyState === WebSocket.OPEN) return;
 
-  socket = new WebSocket(WS_URL);
+  try {
+    socket = new WebSocket(WS_URL);
 
-  socket.onopen = () => {
-    useBackendStore.getState().setConnected(true);
-    reconnectDelay = 1000;
-  };
+    socket.onopen = () => {
+      useBackendStore.getState().setConnected(true);
+      reconnectDelay = 1000;
+    };
 
-  socket.onmessage = (ev) => {
-    try {
-      const data: WSEvent = JSON.parse(ev.data);
-      handleMessage(data);
-    } catch {
-      // ignore malformed messages
-    }
-  };
+    socket.onmessage = (ev) => {
+      try {
+        const data: WSEvent = JSON.parse(ev.data);
+        handleMessage(data);
+      } catch {
+        // ignore malformed messages
+      }
+    };
 
-  socket.onclose = () => {
-    useBackendStore.getState().setConnected(false);
+    socket.onclose = () => {
+      useBackendStore.getState().setConnected(false);
+      scheduleReconnect();
+    };
+
+    socket.onerror = () => {
+      socket?.close();
+    };
+  } catch {
+    // WebSocket not available (e.g. during SSR)
     scheduleReconnect();
-  };
-
-  socket.onerror = () => {
-    socket?.close();
-  };
+  }
 }
 
 function scheduleReconnect() {
