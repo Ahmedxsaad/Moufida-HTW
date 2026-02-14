@@ -22,9 +22,12 @@ import {
   RefreshCw,
   Loader2,
   Plus,
+  ArrowLeft,
+  Eye,
 } from "lucide-react";
 import { useBackendStore, useGraphStore } from "@/lib/store";
-import { fetchFiles, ingestDirectory, ingestUrl, addWatchedDir, fetchWatchedDirs } from "@/lib/api";
+import { fetchFiles, ingestDirectory, ingestUrl, addWatchedDir, fetchWatchedDirs, fetchFileDetail } from "@/lib/api";
+import type { IndexedFile } from "@/lib/types";
 
 type ViewMode = "grid" | "list";
 type SortKey = "name" | "type" | "size";
@@ -77,6 +80,25 @@ export default function FilesPanel() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAddDir, setShowAddDir] = useState(false);
   const [showAddUrl, setShowAddUrl] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<IndexedFile | null>(null);
+  const [fileDetail, setFileDetail] = useState<Record<string, unknown> | null>(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+
+  // Load file detail when a file is selected
+  const handleViewFile = useCallback(async (file: IndexedFile) => {
+    setSelectedFile(file);
+    if (file.qdrant_id) {
+      setIsLoadingDetail(true);
+      try {
+        const detail = await fetchFileDetail(file.qdrant_id);
+        setFileDetail(detail);
+      } catch {
+        setFileDetail(null);
+      } finally {
+        setIsLoadingDetail(false);
+      }
+    }
+  }, []);
 
   // Load files and watched dirs on mount
   useEffect(() => {
@@ -181,6 +203,100 @@ export default function FilesPanel() {
     }
   }, [setFiles]);
 
+  // ═══ File Detail View ═══
+  if (selectedFile) {
+    const Icon = FILE_ICONS[selectedFile.file_type] || FILE_ICONS.unknown;
+    const dotColor = FILE_DOT_COLORS[selectedFile.file_type] || FILE_DOT_COLORS.unknown;
+    const contentText = fileDetail ? String(fileDetail.content_text || "") : "";
+    const summary = fileDetail ? String(fileDetail.summary || selectedFile.summary || "") : selectedFile.summary || "";
+
+    return (
+      <div className="flex h-full flex-col gap-3">
+        {/* Back button + header */}
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => { setSelectedFile(null); setFileDetail(null); }}
+            className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            aria-label="Back to file list"
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Icon size={20} className="shrink-0 text-gray-400" />
+            <h2 className="text-lg font-bold text-white truncate">{selectedFile.name}</h2>
+          </div>
+        </div>
+
+        {/* File metadata */}
+        <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 flex flex-col gap-2">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+            <div className="text-gray-500">Type</div>
+            <div className="flex items-center gap-1.5 text-gray-300">
+              <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
+              {selectedFile.file_type}
+            </div>
+            <div className="text-gray-500">Size</div>
+            <div className="text-gray-300">{selectedFile.file_size ? formatBytes(selectedFile.file_size) : "—"}</div>
+            <div className="text-gray-500">Path</div>
+            <div className="text-gray-300 truncate font-mono text-[10px]" title={selectedFile.path}>{selectedFile.path}</div>
+            {selectedFile.created_at && (
+              <>
+                <div className="text-gray-500">Created</div>
+                <div className="text-gray-300">{new Date(selectedFile.created_at).toLocaleDateString()}</div>
+              </>
+            )}
+            {selectedFile.qdrant_id !== undefined && (
+              <>
+                <div className="text-gray-500">Qdrant ID</div>
+                <div className="text-gray-300 font-mono">{selectedFile.qdrant_id}</div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Summary */}
+        {summary && (
+          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+            <div className="text-[10px] text-gray-500 mb-1.5 uppercase tracking-wider">Summary</div>
+            <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">{summary}</p>
+          </div>
+        )}
+
+        {/* Loading */}
+        {isLoadingDetail && (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 size={20} className="animate-spin text-[#76b900]" />
+          </div>
+        )}
+
+        {/* Content preview */}
+        {!isLoadingDetail && contentText && (
+          <div className="flex-1 min-h-0 rounded-xl border border-white/10 bg-black/40 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-white/10">
+              <div className="text-[10px] text-gray-500 uppercase tracking-wider">Content</div>
+              <span className="text-[10px] text-gray-600">{contentText.length.toLocaleString()} chars</span>
+            </div>
+            <pre className="flex-1 overflow-y-auto p-4 text-xs text-gray-300 leading-relaxed whitespace-pre-wrap font-mono scrollbar-thin">
+              {contentText}
+            </pre>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex gap-2">
+          <button
+            onClick={() => selectedFile.qdrant_id && focusNode(String(selectedFile.qdrant_id))}
+            className="flex items-center gap-1.5 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-300
+                       transition hover:border-[#76b900]/50 hover:text-[#76b900] cursor-pointer justify-center"
+          >
+            <Eye size={12} /> View in Graph
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ═══ File List View ═══
   return (
     <div className="flex h-full flex-col gap-3">
       {/* Header + folder bar */}
@@ -281,7 +397,7 @@ export default function FilesPanel() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search files…"
-            className="w-full rounded-lg border border-black/10 bg-black/5 py-2 pl-9 pr-3 text-sm text-white
+            className="w-full rounded-lg border border-white/10 bg-[#1a1a1a] py-2 pl-9 pr-3 text-sm text-white
                        placeholder-gray-500 outline-none transition focus:border-[#76b900]/50"
           />
         </div>
@@ -290,7 +406,8 @@ export default function FilesPanel() {
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="rounded-lg border border-black/10 bg-black/5 px-3 py-2 text-xs text-gray-300 outline-none"
+          className="rounded-lg border border-white/10 bg-[#1a1a1a] px-3 py-2 text-xs text-gray-300 outline-none cursor-pointer appearance-none"
+          style={{ colorScheme: 'dark' }}
         >
           <option value="all">All Types</option>
           {fileTypes.map((t) => (
@@ -299,7 +416,7 @@ export default function FilesPanel() {
         </select>
 
         {/* View toggle */}
-        <div className="flex rounded-lg border border-black/10">
+        <div className="flex rounded-lg border border-white/10">
           <button
             onClick={() => setViewMode("grid")}
             className={`p-2 cursor-pointer ${viewMode === "grid" ? "text-[#76b900]" : "text-gray-500 hover:text-white"}`}
@@ -359,7 +476,7 @@ export default function FilesPanel() {
               return (
                 <button
                   key={i}
-                  onClick={() => file.qdrant_id && focusNode(String(file.qdrant_id))}
+                  onClick={() => handleViewFile(file)}
                   className="flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02]
                              p-3 text-center transition hover:border-[#76b900]/30 hover:bg-white/5 cursor-pointer"
                 >
@@ -379,7 +496,7 @@ export default function FilesPanel() {
             return (
               <button
                 key={i}
-                onClick={() => file.qdrant_id && focusNode(String(file.qdrant_id))}
+                onClick={() => handleViewFile(file)}
                 className="w-full text-left grid grid-cols-[1fr_70px_70px] items-center gap-2 rounded-lg px-2 py-1.5
                            text-xs transition hover:bg-white/5 group cursor-pointer"
               >

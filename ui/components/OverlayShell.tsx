@@ -9,6 +9,7 @@ import { useUIStore, useBackendStore } from "@/lib/store";
 import { connectWebSocket, disconnectWebSocket } from "@/lib/ws";
 import { fetchStatus, fetchFiles } from "@/lib/api";
 import { useClickThrough, useHideOverlay } from "@/lib/tauri";
+import type { PanelId } from "@/lib/types";
 import Dock from "@/components/Dock";
 import CopilotPanel from "@/components/CopilotPanel";
 import GraphPanel from "@/components/GraphPanel";
@@ -68,7 +69,9 @@ export default function OverlayShell() {
     };
   }, []);
 
-  // Escape hides active panel; if none open, hide overlay
+  const PANEL_ORDER: PanelId[] = ["agents", "copilot", "files", "graph", "settings"];
+
+  // Escape hides active panel; Shift+Tab cycles panels
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -78,8 +81,15 @@ export default function OverlayShell() {
           hideOverlay();
         }
       }
+
+      if (e.key === "Tab" && e.shiftKey) {
+        e.preventDefault();
+        const currentIdx = activePanel ? PANEL_ORDER.indexOf(activePanel) : -1;
+        const nextIdx = (currentIdx + 1) % PANEL_ORDER.length;
+        setActivePanel(PANEL_ORDER[nextIdx]);
+      }
     },
-    [activePanel, hideAllPanels, hideOverlay],
+    [activePanel, hideAllPanels, hideOverlay, setActivePanel],
   );
 
   useEffect(() => {
@@ -125,13 +135,14 @@ export default function OverlayShell() {
             <div className="relative">
               <h1 className="text-5xl font-bold tracking-tight text-white">
                 <span className="text-[#76b900] text-9xl">Memento</span>
-                
+
               </h1>
               <div className="absolute -inset-4 -z-10 rounded-full bg-[#76b900]/5 blur-2xl" />
             </div>
             <p className="max-w-md text-sm text-gray-500">
               Press <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-gray-300">Esc</kbd>{" "}
-              to hide &#x2022; Select a panel from the dock to get started
+              to hide &#x2022; <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-gray-300">Shift+Tab</kbd>{" "}
+              to switch panels &#x2022; Select a panel from the dock
             </p>
           </div>
         </main>

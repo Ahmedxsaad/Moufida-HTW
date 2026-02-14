@@ -118,6 +118,10 @@ export async function fetchFiles(): Promise<IndexedFile[]> {
   }));
 }
 
+export async function fetchFileDetail(qdrantId: number): Promise<Record<string, unknown>> {
+  return request(`/metadata/${qdrantId}`);
+}
+
 // ─── Ingest ───────────────────────────────────────────────────
 
 export async function ingestDirectory(directory: string) {

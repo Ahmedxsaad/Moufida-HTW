@@ -282,6 +282,17 @@ async def list_metadata(skip: int = 0, limit: int = 100):
     return {"count": len(docs), "metadata": docs}
 
 
+@router.get("/metadata/{qdrant_id}")
+async def get_file_detail(qdrant_id: int):
+    """Get full metadata + content for a single file by qdrant_id."""
+    doc = await mongo.get_metadata_by_qdrant_id(qdrant_id)
+    if not doc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="File not found")
+    doc["_id"] = str(doc["_id"])
+    return doc
+
+
 # ══════════════════════════════════════════════════════════════════════
 #  AGENT TOOLS
 # ══════════════════════════════════════════════════════════════════════
