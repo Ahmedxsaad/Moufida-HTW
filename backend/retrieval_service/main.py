@@ -76,7 +76,7 @@ def _stop_watcher():
 async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting Retrieval Service …")
-    
+
     # Try to connect to Qdrant (don't crash if unavailable)
     try:
         await qdrant.ensure_collection()
@@ -87,7 +87,7 @@ async def lifespan(app: FastAPI):
             "Service will start but ingestion will fail until Qdrant is available.",
             e
         )
-    
+
     # MongoDB indexes
     try:
         await mongo.ensure_indexes()
@@ -96,7 +96,7 @@ async def lifespan(app: FastAPI):
         logger.info("Weekly digest indexes ensured.")
     except Exception as e:
         logger.warning("MongoDB connection failed: %s", e)
-    
+
     loop = asyncio.get_running_loop()
     _start_watcher(loop)
     start_scheduler()
