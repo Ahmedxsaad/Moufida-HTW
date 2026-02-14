@@ -1,88 +1,62 @@
 "use client";
+// ============================================================
+// Dock — top-center navigation bar
+// ============================================================
 
-import { useRef, useState, useCallback, useEffect } from "react";
+import React from "react";
+import {
+  Bot,
+  MessageSquare,
+  FolderOpen,
+  BarChart3,
+  Settings,
+} from "lucide-react";
 import { useUIStore } from "@/lib/store";
 import type { PanelId } from "@/lib/types";
 
-const dockItems: { id: PanelId; icon: string; label: string }[] = [
-  { id: "copilot", icon: "🧠", label: "Copilot" },
-  { id: "graph", icon: "🌐", label: "Graph" },
-  { id: "files", icon: "📁", label: "Files" },
-  { id: "agents", icon: "🤖", label: "Agents" },
-  { id: "settings", icon: "⚙", label: "Settings" },
+const ITEMS: { id: PanelId; label: string; Icon: React.ElementType }[] = [
+  { id: "agents", label: "Agents", Icon: Bot },
+  { id: "copilot", label: "Copilot", Icon: MessageSquare },
+  { id: "files", label: "Files", Icon: FolderOpen },
+  { id: "graph", label: "Graph", Icon: BarChart3 },
+  { id: "settings", label: "Settings", Icon: Settings },
 ];
 
 export default function Dock() {
-  const { visiblePanels, togglePanel, dockPosition, setDockPosition } = useUIStore();
-  const dragRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const offset = useRef({ x: 0, y: 0 });
-
-  const onMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if ((e.target as HTMLElement).closest("button")) return;
-      setDragging(true);
-      offset.current = {
-        x: e.clientX - dockPosition.x,
-        y: e.clientY - dockPosition.y,
-      };
-    },
-    [dockPosition]
-  );
-
-  useEffect(() => {
-    if (!dragging) return;
-    const onMove = (e: MouseEvent) => {
-      setDockPosition({
-        x: e.clientX - offset.current.x,
-        y: e.clientY - offset.current.y,
-      });
-    };
-    const onUp = () => setDragging(false);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-  }, [dragging, setDockPosition]);
+  const { activePanel, togglePanel } = useUIStore();
 
   return (
-    <div
-      ref={dragRef}
-      onMouseDown={onMouseDown}
-      className="glass-panel neon-glow fixed z-[9999] flex items-center gap-1 px-2 py-1.5 cursor-grab select-none"
-      style={{
-        left: dockPosition.x,
-        top: dockPosition.y,
-      }}
+    <nav
+      className="fixed top-4 left-1/2 z-[9999] -translate-x-1/2 flex items-center gap-1
+                 rounded-2xl border border-white/10 bg-black/60 px-2 py-1.5
+                 shadow-[0_0_30px_rgba(118,185,0,0.15)] backdrop-blur-xl"
+      role="navigation"
+      aria-label="Overlay dock"
     >
-      <div className="w-3 h-3 mr-1 flex flex-col justify-center gap-[2px] opacity-40">
-        <div className="w-full h-[1.5px] bg-cyber-cyan rounded" />
-        <div className="w-full h-[1.5px] bg-cyber-cyan rounded" />
-        <div className="w-full h-[1.5px] bg-cyber-cyan rounded" />
-      </div>
-      {dockItems.map((item) => {
-        const active = visiblePanels.has(item.id);
+      {ITEMS.map(({ id, label, Icon }) => {
+        const active = activePanel === id;
         return (
           <button
-            key={item.id}
-            onClick={() => togglePanel(item.id)}
-            title={item.label}
-            className={`
-              relative flex items-center justify-center w-9 h-9 rounded-lg
-              transition-all duration-200 cursor-pointer
-              hover:bg-cyber-cyan/10
-              ${active ? "bg-cyber-cyan/15 neon-glow" : ""}
-            `}
+            key={id}
+            onClick={() => togglePanel(id)}
+            aria-label={label}
+            aria-pressed={active}
+            className={`group relative flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium
+                        transition-all duration-200 cursor-pointer
+                        ${
+                          active
+                            ? "bg-[#76b900]/20 text-[#76b900] shadow-[0_0_12px_rgba(118,185,0,0.3)]"
+                            : "text-gray-400 hover:bg-white/5 hover:text-white"
+                        }`}
           >
-            <span className="text-lg">{item.icon}</span>
+            <Icon size={18} />
+            <span className="hidden sm:inline">{label}</span>
             {active && (
-              <div className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-cyber-cyan" />
+              <span className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded bg-[#76b900]" />
             )}
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 }
