@@ -1,6 +1,6 @@
 git clone <repo> && cd copp
-./scripts/setup.sh --ui    # installs Node + npm deps only
-cd ui && npm run dev        # hot reload at localhost:3000
+./scripts/setup.sh --ui
+cd ui && npm run dev
 
-./scripts/setup.sh          # installs Node + Rust + GTK/WebKit + npm deps
+./scripts/setup.sh 
 cd ui && npm run tauri:dev  
