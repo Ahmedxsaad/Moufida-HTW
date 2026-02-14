@@ -1,0 +1,20 @@
+Understanding Gradient Descent
+
+Gradient descent is the workhorse optimisation algorithm behind most
+machine learning models. It iteratively adjusts model parameters to
+minimise a cost function by moving in the direction of steepest descent.
+
+The algorithm works as follows:
+1. Initialise parameters randomly
+2. Compute the gradient of the loss function with respect to parameters
+3. Update parameters: θ = θ - α * ∇J(θ)
+4. Repeat until convergence
+
+Variants of gradient descent include:
+- Batch gradient descent: uses the entire dataset per update
+- Stochastic gradient descent (SGD): uses one sample per update
+- Mini-batch gradient descent: uses a small batch of samples
+
+Learning rate (α) is critical — too large causes divergence, too small
+leads to slow convergence. Modern optimisers like Adam, RMSProp, and
+AdaGrad adapt the learning rate automatically during training.

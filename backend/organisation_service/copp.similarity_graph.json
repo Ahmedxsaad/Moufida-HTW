@@ -1,0 +1,1100 @@
+[{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888b8"
+  },
+  "target_id": 1,
+  "source_id": 0,
+  "created_at": "2026-02-14T19:24:05.782978",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.30550817
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.097442724
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06921206
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.023572322
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.016653275
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.011110431
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.010843631
+      },
+      {
+        "dimension": 66,
+        "contribution": 0.008970207
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.008427396
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.008288837
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.9196). The image is about \"the dashboard screen showing the time and temperature of the device\" while the image is about \"the dashboard screen showing the dashboard and dashboards\". Top contributing embedding dimensions: dimension 92 (contribution 0.3055), dimension 428 (contribution 0.0974), dimension 106 (contribution 0.0692), dimension 432 (contribution 0.0236), dimension 258 (contribution 0.0167).",
+  "score": 0.91956615,
+  "updated_at": "2026-02-14T19:24:05.782978"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888b9"
+  },
+  "source_id": 0,
+  "target_id": 3,
+  "created_at": "2026-02-14T19:24:05.784872",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.27709544
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.10833918
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06588976
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.022562638
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.013787591
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.013313998
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.012609015
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.010780629
+      },
+      {
+        "dimension": 66,
+        "contribution": 0.010775358
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.009628538
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.9189). The image is about \"the dashboard screen showing the time and temperature of the device\" while the image is about \"a dashboard showing the percentage of the averages\". Top contributing embedding dimensions: dimension 92 (contribution 0.2771), dimension 428 (contribution 0.1083), dimension 106 (contribution 0.0659), dimension 432 (contribution 0.0226), dimension 39 (contribution 0.0138).",
+  "score": 0.9188902,
+  "updated_at": "2026-02-14T19:24:05.784872"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888ba"
+  },
+  "target_id": 2,
+  "source_id": 0,
+  "created_at": "2026-02-14T19:24:05.786913",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.2931866
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.067858234
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.049670286
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.029638087
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.021753367
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.0127145285
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.012584496
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.010324678
+      },
+      {
+        "dimension": 66,
+        "contribution": 0.008339062
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.0073389364
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8184). The image is about \"the dashboard screen showing the time and temperature of the device\" while the image is about \"the dashboard of a computer showing the time and temperature\". Top contributing embedding dimensions: dimension 92 (contribution 0.2932), dimension 106 (contribution 0.0679), dimension 428 (contribution 0.0497), dimension 432 (contribution 0.0296), dimension 258 (contribution 0.0218).",
+  "score": 0.81841713,
+  "updated_at": "2026-02-14T19:24:05.786913"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888bb"
+  },
+  "source_id": 0,
+  "target_id": 4,
+  "created_at": "2026-02-14T19:24:05.789680",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.3188065
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.07052656
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.06684587
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.022853669
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.022086833
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.013744161
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.011107055
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.0074444073
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.0072390256
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.006574443
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8073). The image is about \"the dashboard screen showing the time and temperature of the device\" while the image is about \"the settings page in the dashboard\". Top contributing embedding dimensions: dimension 92 (contribution 0.3188), dimension 106 (contribution 0.0705), dimension 428 (contribution 0.0668), dimension 432 (contribution 0.0229), dimension 258 (contribution 0.0221).",
+  "score": 0.80732113,
+  "updated_at": "2026-02-14T19:24:05.789680"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888bc"
+  },
+  "source_id": 1,
+  "target_id": 0,
+  "created_at": "2026-02-14T19:24:05.878652",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.30550817
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.097442724
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06921206
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.023572322
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.016653275
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.011110431
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.010843631
+      },
+      {
+        "dimension": 66,
+        "contribution": 0.008970207
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.008427396
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.008288837
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.9196). The image is about \"the dashboard screen showing the dashboard and dashboards\" while the image is about \"the dashboard screen showing the time and temperature of the device\". Top contributing embedding dimensions: dimension 92 (contribution 0.3055), dimension 428 (contribution 0.0974), dimension 106 (contribution 0.0692), dimension 432 (contribution 0.0236), dimension 258 (contribution 0.0167).",
+  "score": 0.91956615,
+  "updated_at": "2026-02-14T19:24:05.878652"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888bd"
+  },
+  "target_id": 3,
+  "source_id": 1,
+  "created_at": "2026-02-14T19:24:05.880362",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.30333638
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.09978071
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.067746274
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.025300762
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.013607601
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.011383347
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.0104240365
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.010119779
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.009611585
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.009224823
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.9091). The image is about \"the dashboard screen showing the dashboard and dashboards\" while the image is about \"a dashboard showing the percentage of the averages\". Top contributing embedding dimensions: dimension 92 (contribution 0.3033), dimension 428 (contribution 0.0998), dimension 106 (contribution 0.0677), dimension 432 (contribution 0.0253), dimension 258 (contribution 0.0136).",
+  "score": 0.90907,
+  "updated_at": "2026-02-14T19:24:05.880362"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888be"
+  },
+  "source_id": 1,
+  "target_id": 2,
+  "created_at": "2026-02-14T19:24:05.881525",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.3209514
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.0697702
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.045746483
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.033234864
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.022233076
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.015932862
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.009612754
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.007870284
+      },
+      {
+        "dimension": 475,
+        "contribution": 0.0077031436
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.00737897
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8856). The image is about \"the dashboard screen showing the dashboard and dashboards\" while the image is about \"the dashboard of a computer showing the time and temperature\". Top contributing embedding dimensions: dimension 92 (contribution 0.3210), dimension 106 (contribution 0.0698), dimension 428 (contribution 0.0457), dimension 432 (contribution 0.0332), dimension 258 (contribution 0.0222).",
+  "score": 0.88563746,
+  "updated_at": "2026-02-14T19:24:05.881525"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888bf"
+  },
+  "target_id": 4,
+  "source_id": 1,
+  "created_at": "2026-02-14T19:24:05.882685",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.34899744
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.07251372
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.061565246
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.02562711
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.022573896
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.014062316
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.010391202
+      },
+      {
+        "dimension": 475,
+        "contribution": 0.008344068
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.007643742
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.007042394
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8035). The image is about \"the dashboard screen showing the dashboard and dashboards\" while the image is about \"the settings page in the dashboard\". Top contributing embedding dimensions: dimension 92 (contribution 0.3490), dimension 106 (contribution 0.0725), dimension 428 (contribution 0.0616), dimension 432 (contribution 0.0256), dimension 258 (contribution 0.0226).",
+  "score": 0.8035206,
+  "updated_at": "2026-02-14T19:24:05.882685"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888c0"
+  },
+  "target_id": 1,
+  "source_id": 2,
+  "created_at": "2026-02-14T19:24:05.972688",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.3209514
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.0697702
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.045746483
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.033234864
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.022233076
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.015932862
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.009612754
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.007870284
+      },
+      {
+        "dimension": 475,
+        "contribution": 0.0077031436
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.00737897
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8856). The image is about \"the dashboard of a computer showing the time and temperature\" while the image is about \"the dashboard screen showing the dashboard and dashboards\". Top contributing embedding dimensions: dimension 92 (contribution 0.3210), dimension 106 (contribution 0.0698), dimension 428 (contribution 0.0457), dimension 432 (contribution 0.0332), dimension 258 (contribution 0.0222).",
+  "score": 0.88563746,
+  "updated_at": "2026-02-14T19:24:05.972688"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888c1"
+  },
+  "source_id": 2,
+  "target_id": 4,
+  "created_at": "2026-02-14T19:24:05.974184",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.33492196
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.07109531
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.032221623
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.031382162
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.029487187
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.015928019
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.01567735
+      },
+      {
+        "dimension": 286,
+        "contribution": 0.009649826
+      },
+      {
+        "dimension": 378,
+        "contribution": 0.0082784975
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.0070961127
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8236). The image is about \"the dashboard of a computer showing the time and temperature\" while the image is about \"the settings page in the dashboard\". Top contributing embedding dimensions: dimension 92 (contribution 0.3349), dimension 106 (contribution 0.0711), dimension 432 (contribution 0.0322), dimension 428 (contribution 0.0314), dimension 258 (contribution 0.0295).",
+  "score": 0.82355136,
+  "updated_at": "2026-02-14T19:24:05.974184"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888c2"
+  },
+  "target_id": 3,
+  "source_id": 2,
+  "created_at": "2026-02-14T19:24:05.975481",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.29110244
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06642112
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.050862044
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.031811297
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.01777495
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.015726887
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.011462411
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.009151595
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.008917529
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.008580082
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8209). The image is about \"the dashboard of a computer showing the time and temperature\" while the image is about \"a dashboard showing the percentage of the averages\". Top contributing embedding dimensions: dimension 92 (contribution 0.2911), dimension 106 (contribution 0.0664), dimension 428 (contribution 0.0509), dimension 432 (contribution 0.0318), dimension 258 (contribution 0.0178).",
+  "score": 0.82090116,
+  "updated_at": "2026-02-14T19:24:05.975481"
+},
+{
+  "_id": {
+    "$oid": "6990cbd50fceb04a008888c3"
+  },
+  "source_id": 2,
+  "target_id": 0,
+  "created_at": "2026-02-14T19:24:05.976627",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.2931866
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.067858234
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.049670286
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.029638087
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.021753367
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.0127145285
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.012584496
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.010324678
+      },
+      {
+        "dimension": 66,
+        "contribution": 0.008339062
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.0073389364
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8184). The image is about \"the dashboard of a computer showing the time and temperature\" while the image is about \"the dashboard screen showing the time and temperature of the device\". Top contributing embedding dimensions: dimension 92 (contribution 0.2932), dimension 106 (contribution 0.0679), dimension 428 (contribution 0.0497), dimension 432 (contribution 0.0296), dimension 258 (contribution 0.0218).",
+  "score": 0.81841713,
+  "updated_at": "2026-02-14T19:24:05.976627"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888c4"
+  },
+  "source_id": 3,
+  "target_id": 0,
+  "created_at": "2026-02-14T19:24:06.065377",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.27709544
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.10833918
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06588976
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.022562638
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.013787591
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.013313998
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.012609015
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.010780629
+      },
+      {
+        "dimension": 66,
+        "contribution": 0.010775358
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.009628538
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.9189). The image is about \"a dashboard showing the percentage of the averages\" while the image is about \"the dashboard screen showing the time and temperature of the device\". Top contributing embedding dimensions: dimension 92 (contribution 0.2771), dimension 428 (contribution 0.1083), dimension 106 (contribution 0.0659), dimension 432 (contribution 0.0226), dimension 39 (contribution 0.0138).",
+  "score": 0.9188902,
+  "updated_at": "2026-02-14T19:24:06.065377"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888c5"
+  },
+  "target_id": 1,
+  "source_id": 3,
+  "created_at": "2026-02-14T19:24:06.067741",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.30333638
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.09978071
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.067746274
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.025300762
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.013607601
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.011383347
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.0104240365
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.010119779
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.009611585
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.009224823
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.9091). The image is about \"a dashboard showing the percentage of the averages\" while the image is about \"the dashboard screen showing the dashboard and dashboards\". Top contributing embedding dimensions: dimension 92 (contribution 0.3033), dimension 428 (contribution 0.0998), dimension 106 (contribution 0.0677), dimension 432 (contribution 0.0253), dimension 258 (contribution 0.0136).",
+  "score": 0.90907,
+  "updated_at": "2026-02-14T19:24:06.067741"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888c6"
+  },
+  "source_id": 3,
+  "target_id": 2,
+  "created_at": "2026-02-14T19:24:06.069450",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.29110244
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06642112
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.050862044
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.031811297
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.01777495
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.015726887
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.011462411
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.009151595
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.008917529
+      },
+      {
+        "dimension": 322,
+        "contribution": 0.008580082
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8209). The image is about \"a dashboard showing the percentage of the averages\" while the image is about \"the dashboard of a computer showing the time and temperature\". Top contributing embedding dimensions: dimension 92 (contribution 0.2911), dimension 106 (contribution 0.0664), dimension 428 (contribution 0.0509), dimension 432 (contribution 0.0318), dimension 258 (contribution 0.0178).",
+  "score": 0.82090116,
+  "updated_at": "2026-02-14T19:24:06.069450"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888c7"
+  },
+  "target_id": 4,
+  "source_id": 3,
+  "created_at": "2026-02-14T19:24:06.070863",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.31654018
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06903294
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.06844973
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.02452941
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.01804743
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.017000463
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.010116704
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.009941605
+      },
+      {
+        "dimension": 378,
+        "contribution": 0.008225652
+      },
+      {
+        "dimension": 20,
+        "contribution": 0.00775058
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8116). The image is about \"a dashboard showing the percentage of the averages\" while the image is about \"the settings page in the dashboard\". Top contributing embedding dimensions: dimension 92 (contribution 0.3165), dimension 106 (contribution 0.0690), dimension 428 (contribution 0.0684), dimension 432 (contribution 0.0245), dimension 258 (contribution 0.0180).",
+  "score": 0.81160176,
+  "updated_at": "2026-02-14T19:24:06.070863"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888c8"
+  },
+  "target_id": 2,
+  "source_id": 4,
+  "created_at": "2026-02-14T19:24:06.160306",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.33492196
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.07109531
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.032221623
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.031382162
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.029487187
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.015928019
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.01567735
+      },
+      {
+        "dimension": 286,
+        "contribution": 0.009649826
+      },
+      {
+        "dimension": 378,
+        "contribution": 0.0082784975
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.0070961127
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8236). The image is about \"the settings page in the dashboard\" while the image is about \"the dashboard of a computer showing the time and temperature\". Top contributing embedding dimensions: dimension 92 (contribution 0.3349), dimension 106 (contribution 0.0711), dimension 432 (contribution 0.0322), dimension 428 (contribution 0.0314), dimension 258 (contribution 0.0295).",
+  "score": 0.82355136,
+  "updated_at": "2026-02-14T19:24:06.160306"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888c9"
+  },
+  "source_id": 4,
+  "target_id": 3,
+  "created_at": "2026-02-14T19:24:06.161950",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.31654018
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.06903294
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.06844973
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.02452941
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.01804743
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.017000463
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.010116704
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.009941605
+      },
+      {
+        "dimension": 378,
+        "contribution": 0.008225652
+      },
+      {
+        "dimension": 20,
+        "contribution": 0.00775058
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8116). The image is about \"the settings page in the dashboard\" while the image is about \"a dashboard showing the percentage of the averages\". Top contributing embedding dimensions: dimension 92 (contribution 0.3165), dimension 106 (contribution 0.0690), dimension 428 (contribution 0.0684), dimension 432 (contribution 0.0245), dimension 258 (contribution 0.0180).",
+  "score": 0.81160176,
+  "updated_at": "2026-02-14T19:24:06.161950"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888ca"
+  },
+  "target_id": 0,
+  "source_id": 4,
+  "created_at": "2026-02-14T19:24:06.163403",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.3188065
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.07052656
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.06684587
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.022853669
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.022086833
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.013744161
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.011107055
+      },
+      {
+        "dimension": 319,
+        "contribution": 0.0074444073
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.0072390256
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.006574443
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8073). The image is about \"the settings page in the dashboard\" while the image is about \"the dashboard screen showing the time and temperature of the device\". Top contributing embedding dimensions: dimension 92 (contribution 0.3188), dimension 106 (contribution 0.0705), dimension 428 (contribution 0.0668), dimension 432 (contribution 0.0229), dimension 258 (contribution 0.0221).",
+  "score": 0.80732113,
+  "updated_at": "2026-02-14T19:24:06.163403"
+},
+{
+  "_id": {
+    "$oid": "6990cbd60fceb04a008888cb"
+  },
+  "source_id": 4,
+  "target_id": 1,
+  "created_at": "2026-02-14T19:24:06.164349",
+  "explanation": {
+    "top_dimensions": [
+      {
+        "dimension": 92,
+        "contribution": 0.34899744
+      },
+      {
+        "dimension": 106,
+        "contribution": 0.07251372
+      },
+      {
+        "dimension": 428,
+        "contribution": 0.061565246
+      },
+      {
+        "dimension": 432,
+        "contribution": 0.02562711
+      },
+      {
+        "dimension": 258,
+        "contribution": 0.022573896
+      },
+      {
+        "dimension": 509,
+        "contribution": 0.014062316
+      },
+      {
+        "dimension": 39,
+        "contribution": 0.010391202
+      },
+      {
+        "dimension": 475,
+        "contribution": 0.008344068
+      },
+      {
+        "dimension": 60,
+        "contribution": 0.007643742
+      },
+      {
+        "dimension": 133,
+        "contribution": 0.007042394
+      }
+    ]
+  },
+  "natural_explanation": "This image is similar to this image (cosine similarity 0.8035). The image is about \"the settings page in the dashboard\" while the image is about \"the dashboard screen showing the dashboard and dashboards\". Top contributing embedding dimensions: dimension 92 (contribution 0.3490), dimension 106 (contribution 0.0725), dimension 428 (contribution 0.0616), dimension 432 (contribution 0.0256), dimension 258 (contribution 0.0226).",
+  "score": 0.8035206,
+  "updated_at": "2026-02-14T19:24:06.164349"
+}]
