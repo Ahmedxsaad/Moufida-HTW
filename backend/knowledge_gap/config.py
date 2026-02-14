@@ -1,0 +1,23 @@
+import os
+
+class KnowledgeGapConfig:
+    # Detection thresholds
+    TOPIC_SPARSITY_THRESHOLD = float(os.getenv("KGAP_TOPIC_SPARSITY_THRESHOLD", 0.2))
+    PLAN_COMPLETENESS_MIN_STEPS = int(os.getenv("KGAP_PLAN_COMPLETENESS_MIN_STEPS", 3))
+    UNRESOLVED_QUESTION_LOOKBACK_DAYS = int(os.getenv("KGAP_UNRESOLVED_QUESTION_LOOKBACK_DAYS", 14))
+    DECISION_JUSTIFICATION_MIN_SUPPORT = int(os.getenv("KGAP_DECISION_JUSTIFICATION_MIN_SUPPORT", 1))
+    ABANDONED_TOPIC_DECAY_DAYS = int(os.getenv("KGAP_ABANDONED_TOPIC_DECAY_DAYS", 14))
+
+    # Scoring weights
+    SPARSITY_WEIGHT = float(os.getenv("KGAP_SPARSITY_WEIGHT", 1.0))
+    ABANDONMENT_WEIGHT = float(os.getenv("KGAP_ABANDONMENT_WEIGHT", 1.0))
+    UNRESOLVED_WEIGHT = float(os.getenv("KGAP_UNRESOLVED_WEIGHT", 1.0))
+    JUSTIFICATION_WEIGHT = float(os.getenv("KGAP_JUSTIFICATION_WEIGHT", 1.0))
+
+    # Scheduler
+    DETECTION_INTERVAL_MINUTES = int(os.getenv("KGAP_DETECTION_INTERVAL_MINUTES", 720))  # 12h default
+
+    # MongoDB
+    KNOWLEDGE_GAPS_COLLECTION = os.getenv("KGAP_MONGO_COLLECTION", "knowledge_gaps")
+
+config = KnowledgeGapConfig()
