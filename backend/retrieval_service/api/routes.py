@@ -458,3 +458,25 @@ async def get_modality_colors():
     """Return the color mapping for each data modality."""
     from config.settings import MODALITY_COLORS
     return {"colors": MODALITY_COLORS}
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  WEEKLY DIGEST
+# ══════════════════════════════════════════════════════════════════════
+
+from weekly_digest_service import get_latest_digest, get_digest_by_week
+
+@router.get("/weekly-digest/latest")
+async def api_get_latest_digest():
+    digest = await get_latest_digest()
+    if not digest:
+        return {"detail": "No weekly digest available."}
+    return digest
+
+@router.get("/weekly-digest/{week_start}")
+async def api_get_digest_by_week(week_start: str):
+    digest = await get_digest_by_week(week_start)
+    if not digest:
+        return {"detail": f"No digest found for week_start={week_start}"}
+    return digest
+
