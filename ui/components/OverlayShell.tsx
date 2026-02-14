@@ -16,6 +16,7 @@ import GraphPanel from "@/components/GraphPanel";
 import FilesPanel from "@/components/FilesPanel";
 import AgentsPanel from "@/components/AgentsPanel";
 import SettingsPanel from "@/components/SettingsPanel";
+import DigestPanel from "@/components/DigestPanel";
 import BottomHUD from "@/components/BottomHUD";
 
 const PANEL_COMPONENTS: Record<string, React.ElementType> = {
@@ -24,6 +25,7 @@ const PANEL_COMPONENTS: Record<string, React.ElementType> = {
   files: FilesPanel,
   graph: GraphPanel,
   settings: SettingsPanel,
+  digest: DigestPanel,
 };
 
 const PANEL_SIDE: Record<string, "left" | "right" | "center"> = {
@@ -32,6 +34,7 @@ const PANEL_SIDE: Record<string, "left" | "right" | "center"> = {
   copilot: "right",
   graph: "center",
   settings: "right",
+  digest: "right",
 };
 
 export default function OverlayShell() {
@@ -69,7 +72,7 @@ export default function OverlayShell() {
     };
   }, []);
 
-  const PANEL_ORDER: PanelId[] = ["agents", "copilot", "files", "graph", "settings"];
+  const PANEL_ORDER: PanelId[] = ["agents", "copilot", "files", "graph", "digest", "settings"];
 
   // Escape hides active panel; Shift+Tab cycles panels
   const handleKeyDown = useCallback(

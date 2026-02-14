@@ -464,7 +464,7 @@ async def get_modality_colors():
 #  WEEKLY DIGEST
 # ══════════════════════════════════════════════════════════════════════
 
-from weekly_digest_service import get_latest_digest, get_digest_by_week
+from weekly_digest_service import get_latest_digest, get_digest_by_week, generate_and_store_digest
 
 @router.get("/weekly-digest/latest")
 async def api_get_latest_digest():
@@ -479,4 +479,14 @@ async def api_get_digest_by_week(week_start: str):
     if not digest:
         return {"detail": f"No digest found for week_start={week_start}"}
     return digest
+
+@router.post("/weekly-digest/generate")
+async def api_generate_digest():
+    """Manually trigger weekly digest generation for the current week."""
+    try:
+        digest = await generate_and_store_digest()
+        return digest
+    except Exception as e:
+        logger.error("Digest generation failed: %s", e)
+        raise HTTPException(500, f"Digest generation failed: {e}")
 
