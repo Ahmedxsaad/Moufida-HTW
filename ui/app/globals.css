@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-cyber-bg: rgba(8, 8, 24, 0.75);
+  --color-cyber-panel: rgba(10, 12, 30, 0.65);
+  --color-cyber-border: rgba(0, 255, 255, 0.15);
+  --color-cyber-cyan: #00ffff;
+  --color-cyber-magenta: #ff00ff;
+  --color-cyber-green: #39ff14;
+  --color-cyber-yellow: #ffe600;
+  --color-cyber-orange: #ff6a00;
+  --color-cyber-text: #e0e6f0;
+  --color-cyber-dim: #5a6a8a;
+  --color-cyber-glow: rgba(0, 255, 255, 0.25);
+  --color-cyber-surface: rgba(15, 18, 40, 0.8);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  background: transparent !important;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+  color: var(--color-cyber-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Glass panel base */
+.glass-panel {
+  background: var(--color-cyber-panel);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border: 1px solid var(--color-cyber-border);
+  border-radius: 12px;
+  box-shadow:
+    0 0 20px rgba(0, 255, 255, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Neon glow effect */
+.neon-glow {
+  box-shadow:
+    0 0 8px rgba(0, 255, 255, 0.3),
+    0 0 20px rgba(0, 255, 255, 0.1),
+    inset 0 0 8px rgba(0, 255, 255, 0.05);
+}
+
+.neon-text {
+  text-shadow: 0 0 8px rgba(0, 255, 255, 0.6), 0 0 20px rgba(0, 255, 255, 0.3);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 255, 255, 0.2);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 255, 255, 0.4);
+}
+
+/* Animations */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes fadeSlideOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 6px rgba(0,255,255,0.2); }
+  50% { box-shadow: 0 0 16px rgba(0,255,255,0.5); }
+}
+@keyframes nodeAppear {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.panel-enter {
+  animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.panel-exit {
+  animation: fadeSlideOut 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.pulse-glow {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
