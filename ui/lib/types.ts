@@ -8,6 +8,7 @@ export interface MemoryNode {
   id: string;
   label: string;
   type: string; // file_type from backend: text, pdf, image, audio, etc.
+  filePath?: string;
   summary?: string;
   color?: string;
   lastSeen: string;
@@ -79,5 +80,6 @@ export type WSEvent =
   | { type: "edge_added"; edge: GraphEdge }
   | { type: "index_progress"; percent: number }
   | { type: "agent_status"; name: string; state: AgentState }
-  | { type: "llm_token"; token: string };
+  | { type: "llm_token"; token: string }
+  | { type: "file_ingested"; file_path: string; qdrant_id: number; file_type: string };
 

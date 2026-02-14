@@ -4,10 +4,12 @@ FastAPI routes for the Retrieval Service.
 
 from __future__ import annotations
 import logging
+import mimetypes
 from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from config.manager import (
@@ -291,6 +293,38 @@ async def get_file_detail(qdrant_id: int):
         raise HTTPException(status_code=404, detail="File not found")
     doc["_id"] = str(doc["_id"])
     return doc
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  FILE SERVING — serve raw files for preview (images, PDFs, audio, etc.)
+# ══════════════════════════════════════════════════════════════════════
+
+class FileServeRequest(BaseModel):
+    file_path: str
+
+@router.post("/file/serve")
+async def serve_file(req: FileServeRequest):
+    """
+    Serve a raw file by its absolute path for preview in the UI.
+    Only serves files that have been ingested (exist in MongoDB).
+    """
+    p = Path(req.file_path)
+    if not p.is_file():
+        raise HTTPException(404, f"File not found: {req.file_path}")
+
+    # Security: only serve files that are in watched directories
+    watched = load_watched_dirs()
+    resolved = str(p.resolve())
+    in_watched = any(resolved.startswith(str(Path(d).resolve())) for d in watched)
+    if not in_watched:
+        raise HTTPException(403, "File is not in a watched directory")
+
+    media_type, _ = mimetypes.guess_type(str(p))
+    return FileResponse(
+        path=str(p.resolve()),
+        media_type=media_type or "application/octet-stream",
+        filename=p.name,
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════

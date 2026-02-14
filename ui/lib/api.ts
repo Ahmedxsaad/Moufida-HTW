@@ -28,6 +28,7 @@ export async function fetchGraph(): Promise<{ nodes: MemoryNode[]; edges: GraphE
   const nodes: MemoryNode[] = (data.nodes || []).map((n) => ({
     id: String(n.id),
     label: n.file_path?.split("/").pop() || `Node ${n.id}`,
+    filePath: n.file_path || "",
     type: n.file_type || "file",
     summary: n.summary,
     color: n.color,
@@ -120,6 +121,23 @@ export async function fetchFiles(): Promise<IndexedFile[]> {
 
 export async function fetchFileDetail(qdrantId: number): Promise<Record<string, unknown>> {
   return request(`/metadata/${qdrantId}`);
+}
+
+// ─── File Serving ─────────────────────────────────────────────
+
+/**
+ * Get a blob URL for a raw file (image, PDF, audio, video).
+ * The backend serves the actual file bytes.
+ */
+export async function fetchFileBlobUrl(filePath: string): Promise<string> {
+  const res = await fetch(`${API}/file/serve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ file_path: filePath }),
+  });
+  if (!res.ok) throw new Error(`File serve ${res.status}`);
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
 }
 
 // ─── Ingest ───────────────────────────────────────────────────
