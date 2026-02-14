@@ -207,3 +207,31 @@ export async function fetchModalityColors(): Promise<Record<string, string>> {
   const data = await request<{ colors: Record<string, string> }>("/graph/modality-colors");
   return data.colors;
 }
+
+// ─── Weekly Digest ────────────────────────────────────────────
+
+export interface WeeklyDigest {
+  week_range: string;
+  executive_summary: string;
+  recurring_topics: string[];
+  forgotten_intentions: string[];
+  reminders: string[];
+  interests: string[];
+  highlights: string[];
+}
+
+export async function fetchLatestDigest(): Promise<WeeklyDigest | null> {
+  const data = await request<WeeklyDigest & { detail?: string }>("/weekly-digest/latest");
+  if (data.detail) return null;
+  return data;
+}
+
+export async function fetchDigestByWeek(weekStart: string): Promise<WeeklyDigest | null> {
+  const data = await request<WeeklyDigest & { detail?: string }>(`/weekly-digest/${weekStart}`);
+  if (data.detail) return null;
+  return data;
+}
+
+export async function generateDigest(): Promise<WeeklyDigest> {
+  return request<WeeklyDigest>("/weekly-digest/generate", { method: "POST" });
+}

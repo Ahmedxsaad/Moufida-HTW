@@ -28,6 +28,11 @@ from api.ingest import ingest_file
 from config.manager import load_watched_dirs
 from storage import qdrant, mongo
 from watcher.monitor import DirectoryWatcher
+from weekly_digest_service import ensure_digest_indexes
+from scheduler import start_scheduler, shutdown_scheduler
+
+
+
 
 logger = logging.getLogger("retrieval_service")
 logging.basicConfig(
@@ -87,11 +92,14 @@ async def lifespan(app: FastAPI):
     try:
         await mongo.ensure_indexes()
         logger.info("MongoDB indexes ensured.")
+        await ensure_digest_indexes()
+        logger.info("Weekly digest indexes ensured.")
     except Exception as e:
         logger.warning("MongoDB connection failed: %s", e)
     
     loop = asyncio.get_running_loop()
     _start_watcher(loop)
+    start_scheduler()
     logger.info("Retrieval Service ready.")
 
     yield
@@ -99,11 +107,14 @@ async def lifespan(app: FastAPI):
     # Shutdown
     logger.info("Shutting down Retrieval Service …")
     _stop_watcher()
+    shutdown_scheduler()
     await qdrant.close()
     await mongo.close()
 
 
 # ── FastAPI app ───────────────────────────────────────────────────────
+
+
 
 app = FastAPI(
     title="COPP Retrieval Service",

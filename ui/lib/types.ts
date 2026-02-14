@@ -1,6 +1,6 @@
 // ─── Panel & UI Types ────────────────────────────────────────
 
-export type PanelId = "copilot" | "graph" | "files" | "agents" | "settings";
+export type PanelId = "copilot" | "graph" | "files" | "agents" | "settings" | "digest";
 
 // ─── Core Memory/Graph Types ─────────────────────────────────
 

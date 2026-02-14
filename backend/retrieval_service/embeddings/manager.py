@@ -88,11 +88,20 @@ class EmbeddingManager:
 
     def _load_summariser(self):
         if self._summariser is None:
-            self._summariser = pipeline(
-                "summarization",
-                model=SUMMARIZER_MODEL_NAME,
-                device=0 if self.device == "cuda" else -1,
-            )
+            # Try task names in priority order; newer transformers
+            # removed "summarization" as a standalone task.
+            for task in ("summarization", "text2text-generation"):
+                try:
+                    self._summariser = pipeline(
+                        task,
+                        model=SUMMARIZER_MODEL_NAME,
+                        device=0 if self.device == "cuda" else -1,
+                    )
+                    return
+                except (KeyError, ValueError):
+                    continue
+            # If no pipeline task works, set a sentinel so we skip later
+            self._summariser = "UNAVAILABLE"
 
     # ─── CLIP embeddings ──────────────────────────────────────────────
 
@@ -179,6 +188,8 @@ class EmbeddingManager:
         if len(text.split()) < 50:
             return text  # already short enough
         self._load_summariser()
+        if self._summariser == "UNAVAILABLE":
+            return " ".join(text.split()[:max_length])
         # DistilBART max input is ~1024 tokens; truncate if needed
         truncated = " ".join(text.split()[:900])
         try:
