@@ -1,0 +1,23 @@
+Mars Colonisation: Current Plans and Challenges
+
+The dream of establishing a human settlement on Mars is closer to reality
+than ever before. Multiple space agencies and private companies are
+working towards this ambitious goal.
+
+Key Players:
+- SpaceX: Starship program aims to send humans to Mars by the 2030s
+- NASA: Artemis program as a stepping stone, with Mars as the long-term goal
+- ESA: ExoMars program studying Martian geology and astrobiology
+- China: Tianwen missions with crewed Mars landing planned for 2033
+
+Major Challenges:
+1. Radiation: Mars lacks a magnetic field; cosmic rays pose serious health
+   risks during the 7-month transit and on the surface
+2. Atmosphere: 95% CO2, less than 1% of Earth's atmospheric pressure
+3. Water: Ice exists at the poles and underground — ISRU extraction needed
+4. Food: Hydroponic greenhouses using Martian regolith as a growing medium
+5. Psychology: Isolation, communication delay (4-24 min), confined spaces
+
+A self-sustaining colony would need at minimum 1,000 people, extensive
+mining operations, and the ability to manufacture essential equipment
+locally using Martian resources.

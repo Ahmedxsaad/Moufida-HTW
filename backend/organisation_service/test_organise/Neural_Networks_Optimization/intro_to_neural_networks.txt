@@ -1,0 +1,18 @@
+Neural Networks: An Introduction
+
+Neural networks are computing systems inspired by biological neural networks
+in the human brain. They consist of layers of interconnected nodes (neurons)
+that process information using connectionist approaches to computation.
+
+A typical neural network has three types of layers:
+- Input layer: receives the raw data
+- Hidden layers: perform transformations and feature extraction  
+- Output layer: produces the final prediction or classification
+
+Training a neural network involves feeding it labelled data and adjusting
+the weights of connections through backpropagation. The network learns
+patterns in the data by minimising a loss function using gradient descent.
+
+Deep learning refers to neural networks with many hidden layers. These
+architectures have achieved state-of-the-art results in image recognition,
+natural language processing, and game playing.
