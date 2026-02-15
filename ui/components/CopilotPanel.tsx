@@ -19,9 +19,7 @@ import {
   listConversations,
   createConversation,
   renameConversation,
-  copilotSTT,
-  copilotTTS,
-  copilotChat,
+  copilotVoice,
 } from "@/lib/api";
 import type { CopilotMessage, SearchResult, ChatConversationSummary } from "@/lib/types";
 
@@ -190,9 +188,15 @@ export default function CopilotPanel() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(true);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
   const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const tauriInvokeRef = useRef<typeof import("@tauri-apps/api/core").invoke | null>(null);
+
+  // Lazy-load Tauri invoke
+  useEffect(() => {
+    import("@tauri-apps/api/core")
+      .then((mod) => { tauriInvokeRef.current = mod.invoke; })
+      .catch(() => { /* Not in Tauri */ });
+  }, []);
 
   const refreshConversations = useCallback(async () => {
     const list = await listConversations(100);
@@ -467,37 +471,35 @@ export default function CopilotPanel() {
     }
   }, [activeConversationId, conversationTitle, refreshConversations]);
 
-  // ── Voice: speak assistant reply via TTS ─────────────────────
-  const speakText = useCallback(async (text: string) => {
-    if (!ttsEnabled) return;
-    // Stop any playing audio
+  // ── Voice: play audio from base64 WAV ─────────────────────────
+  const playBase64Audio = useCallback((b64: string) => {
+    if (!ttsEnabled || !b64) return;
+    // Stop any currently playing audio
     if (ttsAudioRef.current) {
       ttsAudioRef.current.pause();
       ttsAudioRef.current = null;
     }
     setIsSpeaking(true);
-    setVoiceError(null);
-    try {
-      const audioBlob = await copilotTTS(text);
-      const url = URL.createObjectURL(audioBlob);
-      const audio = new Audio(url);
-      ttsAudioRef.current = audio;
-      audio.onended = () => {
-        setIsSpeaking(false);
-        URL.revokeObjectURL(url);
-        ttsAudioRef.current = null;
-      };
-      audio.onerror = () => {
-        setIsSpeaking(false);
-        URL.revokeObjectURL(url);
-        ttsAudioRef.current = null;
-      };
-      await audio.play();
-    } catch (e) {
-      setIsSpeaking(false);
-      setVoiceError("TTS unavailable — is the copilot service running?");
-      setTimeout(() => setVoiceError(null), 4000);
+    const byteString = atob(b64);
+    const bytes = new Uint8Array(byteString.length);
+    for (let i = 0; i < byteString.length; i++) {
+      bytes[i] = byteString.charCodeAt(i);
     }
+    const blob = new Blob([bytes], { type: "audio/wav" });
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    ttsAudioRef.current = audio;
+    audio.onended = () => {
+      setIsSpeaking(false);
+      URL.revokeObjectURL(url);
+      ttsAudioRef.current = null;
+    };
+    audio.onerror = () => {
+      setIsSpeaking(false);
+      URL.revokeObjectURL(url);
+      ttsAudioRef.current = null;
+    };
+    audio.play().catch(() => setIsSpeaking(false));
   }, [ttsEnabled]);
 
   const stopSpeaking = useCallback(() => {
@@ -508,107 +510,100 @@ export default function CopilotPanel() {
     setIsSpeaking(false);
   }, []);
 
-  // ── Voice: record → STT → send → TTS ────────────────────────
+  // ── Voice: record → single /voice call (STT+LLM+TTS on backend) ─
   const startRecording = useCallback(async () => {
     setVoiceError(null);
+    const invoke = tauriInvokeRef.current;
+    if (!invoke) {
+      setVoiceError("Voice requires the desktop app (Tauri)");
+      setTimeout(() => setVoiceError(null), 4000);
+      return;
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-          ? "audio/webm;codecs=opus"
-          : "audio/webm",
-      });
-      audioChunksRef.current = [];
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) audioChunksRef.current.push(e.data);
-      };
-
-      mediaRecorder.onstop = async () => {
-        // Stop all tracks to release the mic
-        stream.getTracks().forEach((t) => t.stop());
-
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
-        if (audioBlob.size < 100) {
-          setVoiceError("Recording too short");
-          setTimeout(() => setVoiceError(null), 3000);
-          return;
-        }
-
-        // Transcribe
-        setIsTranscribing(true);
-        try {
-          const transcribedText = await copilotSTT(audioBlob);
-          setIsTranscribing(false);
-
-          if (!transcribedText.trim()) {
-            setVoiceError("Could not understand speech");
-            setTimeout(() => setVoiceError(null), 3000);
-            return;
-          }
-
-          // Send the transcribed message through the normal chat flow
-          // and then TTS the response
-          const userMsg: CopilotMessage = {
-            id: uid(),
-            role: "user",
-            content: transcribedText.trim(),
-            timestamp: Date.now(),
-          };
-          addMessage(userMsg);
-          await persistMessage(userMsg);
-          setIsTyping(true);
-
-          // Use the copilot service LLM chat for voice (simpler, no RAG needed)
-          try {
-            const history = messages.slice(-10).map((m) => ({
-              role: m.role,
-              content: m.content,
-            }));
-            const reply = await copilotChat(transcribedText.trim(), history);
-
-            if (reply.trim()) {
-              const assistantMsg: CopilotMessage = {
-                id: uid(),
-                role: "assistant",
-                content: reply,
-                timestamp: Date.now(),
-              };
-              addMessage(assistantMsg);
-              await persistMessage(assistantMsg);
-
-              // Speak the reply
-              await speakText(reply);
-            }
-          } catch {
-            // Fall back to the existing RAG pipeline
-            await sendMessage(transcribedText.trim());
-          }
-        } catch (e) {
-          setIsTranscribing(false);
-          setVoiceError("STT failed — is the copilot service running?");
-          setTimeout(() => setVoiceError(null), 4000);
-        } finally {
-          setIsTyping(false);
-        }
-      };
-
-      mediaRecorderRef.current = mediaRecorder;
-      mediaRecorder.start();
+      await invoke("start_mic_recording");
       setIsRecording(true);
-    } catch (e) {
-      setVoiceError("Microphone access denied");
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setVoiceError(`Mic error: ${msg}`);
       setTimeout(() => setVoiceError(null), 4000);
     }
-  }, [addMessage, messages, persistMessage, sendMessage, speakText]);
-
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-      mediaRecorderRef.current.stop();
-    }
-    mediaRecorderRef.current = null;
-    setIsRecording(false);
   }, []);
+
+  const stopRecording = useCallback(async () => {
+    setIsRecording(false);
+    const invoke = tauriInvokeRef.current;
+    if (!invoke) return;
+
+    setIsTranscribing(true);
+    setVoiceError(null);
+
+    try {
+      // 1. Get recorded audio from Tauri (base64 WAV)
+      const b64Audio: string = await invoke("stop_mic_recording");
+      const byteString = atob(b64Audio);
+      const bytes = new Uint8Array(byteString.length);
+      for (let i = 0; i < byteString.length; i++) {
+        bytes[i] = byteString.charCodeAt(i);
+      }
+      const audioBlob = new Blob([bytes], { type: "audio/wav" });
+
+      // 2. Single backend call: STT → LLM → TTS
+      const history = messages.slice(-10).map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+      const result = await copilotVoice(audioBlob, history);
+      setIsTranscribing(false);
+
+      // 3. Handle transcription
+      if (!result.transcription?.trim()) {
+        setVoiceError(result.error || "Could not understand speech");
+        setTimeout(() => setVoiceError(null), 3000);
+        return;
+      }
+
+      // Show user message (transcription)
+      const userMsg: CopilotMessage = {
+        id: uid(),
+        role: "user",
+        content: result.transcription.trim(),
+        timestamp: Date.now(),
+      };
+      addMessage(userMsg);
+      persistMessage(userMsg);
+
+      // 4. Handle LLM reply
+      if (result.reply?.trim()) {
+        const assistantMsg: CopilotMessage = {
+          id: uid(),
+          role: "assistant",
+          content: result.reply.trim(),
+          timestamp: Date.now(),
+        };
+        addMessage(assistantMsg);
+        persistMessage(assistantMsg);
+
+        // 5. Play TTS audio if available
+        if (result.audio_b64) {
+          playBase64Audio(result.audio_b64);
+        }
+      } else if (result.error) {
+        addMessage({
+          id: uid(),
+          role: "assistant",
+          content: `⚠️ ${result.error}`,
+          timestamp: Date.now(),
+        });
+      }
+    } catch (e: unknown) {
+      setIsTranscribing(false);
+      const msg = e instanceof Error ? e.message : String(e);
+      setVoiceError(`Voice error: ${msg}`);
+      setTimeout(() => setVoiceError(null), 4000);
+    }
+  }, [addMessage, messages, persistMessage, playBase64Audio]);
 
   const toggleRecording = useCallback(() => {
     if (isRecording) {

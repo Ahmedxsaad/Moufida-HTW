@@ -720,3 +720,20 @@ export async function copilotServiceStatus(): Promise<{
 }> {
   return copilotRequest("/status");
 }
+
+/** Full voice pipeline: audio → STT → LLM → TTS in one request. */
+export async function copilotVoice(
+  audioBlob: Blob,
+  history: { role: string; content: string }[] = [],
+): Promise<{ transcription: string; reply: string; audio_b64: string; error?: string }> {
+  const formData = new FormData();
+  formData.append("audio", audioBlob, "recording.wav");
+  formData.append("history", JSON.stringify(history));
+
+  const res = await fetch(`${COPILOT_API}/voice`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) throw new Error(`Voice API ${res.status}: ${res.statusText}`);
+  return res.json();
+}

@@ -2,6 +2,7 @@
 FastAPI routes for the Copilot Voice Service.
 
 Endpoints:
+  POST /voice         — full pipeline: audio → STT → LLM → TTS (returns JSON + audio)
   POST /chat          — text chat with the LLM
   POST /stt           — speech-to-text (audio → text)
   POST /tts           — text-to-speech (text → WAV audio)
@@ -10,11 +11,13 @@ Endpoints:
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
-from fastapi.responses import Response
+from fastapi.responses import Response, JSONResponse
 from pydantic import BaseModel
 
 from services import llm, stt, tts
@@ -159,3 +162,86 @@ async def status():
         "piper_tts_ready": piper_ok,
         "whisper_stt_ready": whisper_ok,
     }
+
+
+# ══════════════════════════════════════════════════════════════════════
+#  VOICE — full pipeline: audio → STT → LLM → TTS
+# ══════════════════════════════════════════════════════════════════════
+
+@router.post("/voice")
+async def voice_endpoint(
+    audio: UploadFile = File(...),
+    history: str = Form("[]"),
+):
+    """Full voice pipeline in one request.
+
+    1. Transcribe uploaded audio (STT)
+    2. Send transcribed text + history to LLM
+    3. Synthesize LLM reply to speech (TTS)
+    4. Return JSON with transcription, reply text, and base64 WAV audio
+
+    The ``history`` field is a JSON-encoded array of {role, content} objects.
+    """
+    # ── Step 1: STT ───────────────────────────────────────────────
+    try:
+        audio_bytes = await audio.read()
+        if not audio_bytes:
+            raise HTTPException(status_code=400, detail="Empty audio file")
+
+        content_type = audio.content_type or "audio/wav"
+        transcribed = stt.transcribe(audio_bytes, content_type)
+        logger.info("Voice STT: '%s'", transcribed[:100])
+
+        if not transcribed.strip():
+            return JSONResponse({
+                "transcription": "",
+                "reply": "",
+                "audio_b64": "",
+                "error": "Could not understand speech",
+            })
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Voice STT failed: %s", e)
+        raise HTTPException(status_code=500, detail=f"STT error: {e}")
+
+    # ── Step 2: LLM chat ──────────────────────────────────────────
+    try:
+        parsed_history = json.loads(history) if history else []
+    except (json.JSONDecodeError, TypeError):
+        parsed_history = []
+
+    messages = [{"role": "system", "content": COPILOT_SYSTEM_PROMPT}]
+    for msg in parsed_history[-20:]:
+        role = msg.get("role", "user")
+        content = msg.get("content", "")
+        if role in ("user", "assistant", "system") and content:
+            messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": transcribed.strip()})
+
+    try:
+        reply = await llm.chat_completion(messages, temperature=0.5, max_tokens=4096)
+        logger.info("Voice LLM reply: '%s'", reply[:100])
+    except Exception as e:
+        logger.error("Voice LLM failed: %s", e)
+        return JSONResponse({
+            "transcription": transcribed.strip(),
+            "reply": "",
+            "audio_b64": "",
+            "error": f"LLM error: {e}",
+        }, status_code=200)  # 200 so the UI can still show the transcription
+
+    # ── Step 3: TTS ───────────────────────────────────────────────
+    audio_b64 = ""
+    try:
+        wav_bytes = tts.synthesize(reply)
+        audio_b64 = base64.b64encode(wav_bytes).decode("ascii")
+        logger.info("Voice TTS: %d bytes of audio", len(wav_bytes))
+    except Exception as e:
+        logger.warning("Voice TTS failed (reply will be text-only): %s", e)
+
+    return JSONResponse({
+        "transcription": transcribed.strip(),
+        "reply": reply.strip(),
+        "audio_b64": audio_b64,
+    })

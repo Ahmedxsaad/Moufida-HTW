@@ -68,7 +68,7 @@ def transcribe(audio_bytes: bytes, content_type: str = "audio/webm") -> str:
             tmp.name,
             beam_size=5,
             language="en",
-            vad_filter=True,
+            vad_filter=False,
         )
         text = " ".join(segment.text.strip() for segment in segments)
 

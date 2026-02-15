@@ -1,8 +1,21 @@
 use tauri::Manager;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use std::sync::Mutex;
+use std::process::{Child, Command, Stdio};
+use std::io::Read;
 
 #[cfg(target_os = "linux")]
 use webkit2gtk::PermissionRequestExt;
+
+/// Holds the recording child process while mic is active.
+static RECORDER: std::sync::LazyLock<Mutex<Option<Child>>> =
+    std::sync::LazyLock::new(|| Mutex::new(None));
+
+/// Temporary file path for the recorded audio.
+fn recording_path() -> String {
+    let dir = std::env::temp_dir();
+    dir.join("copp_voice_recording.wav").to_string_lossy().to_string()
+}
 
 /// Called from JS to enable/disable click-through on the overlay.
 #[tauri::command]
@@ -14,6 +27,87 @@ fn set_ignore_cursor(window: tauri::Window, ignore: bool) {
 #[tauri::command]
 fn hide_overlay(window: tauri::Window) {
     let _ = window.hide();
+}
+
+/// Start recording audio from the microphone using native Linux tools.
+/// Uses `parecord` (PulseAudio) or falls back to `arecord` (ALSA).
+#[tauri::command]
+fn start_mic_recording() -> Result<String, String> {
+    let mut guard = RECORDER.lock().map_err(|e| e.to_string())?;
+    if guard.is_some() {
+        return Err("Already recording".into());
+    }
+
+    let out_path = recording_path();
+    // Remove old recording if exists
+    let _ = std::fs::remove_file(&out_path);
+
+    // Try parecord first (PulseAudio/PipeWire), then arecord (ALSA)
+    let child = Command::new("parecord")
+        .args([
+            "--format=s16le",
+            "--rate=16000",
+            "--channels=1",
+            "--file-format=wav",
+            &out_path,
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .or_else(|_| {
+            Command::new("arecord")
+                .args([
+                    "-f", "S16_LE",
+                    "-r", "16000",
+                    "-c", "1",
+                    "-t", "wav",
+                    &out_path,
+                ])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+        })
+        .map_err(|e| format!("Failed to start recorder: {e}. Install pulseaudio-utils or alsa-utils."))?;
+
+    *guard = Some(child);
+    Ok(out_path)
+}
+
+/// Stop recording and return the recorded WAV bytes as base64.
+#[tauri::command]
+fn stop_mic_recording() -> Result<String, String> {
+    let mut guard = RECORDER.lock().map_err(|e| e.to_string())?;
+    if let Some(mut child) = guard.take() {
+        // Send SIGTERM to stop recording cleanly
+        #[cfg(unix)]
+        {
+            unsafe {
+                libc::kill(child.id() as i32, libc::SIGTERM);
+            }
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = child.kill();
+        }
+        let _ = child.wait();
+    } else {
+        return Err("Not recording".into());
+    }
+
+    let out_path = recording_path();
+    let data = std::fs::read(&out_path)
+        .map_err(|e| format!("Failed to read recording: {e}"))?;
+    let _ = std::fs::remove_file(&out_path);
+
+    if data.len() < 100 {
+        return Err("Recording too short or empty".into());
+    }
+
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&data);
+    Ok(b64)
 }
 
 fn toggle_overlay(app: &tauri::AppHandle) {
@@ -34,7 +128,7 @@ pub fn run() {
             tauri_plugin_global_shortcut::Builder::new()
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![set_ignore_cursor, hide_overlay])
+        .invoke_handler(tauri::generate_handler![set_ignore_cursor, hide_overlay, start_mic_recording, stop_mic_recording])
         .setup(|_app| {
             // Window starts hidden (visible: false in tauri.conf.json).
             // Do NOT call set_ignore_cursor_events here — the GTK window
