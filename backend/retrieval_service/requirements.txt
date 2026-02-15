@@ -28,3 +28,7 @@ watchdog>=4.0
 # ── Utilities ─────────────────────────────────────────────────────────
 python-multipart>=0.0.9    # for FastAPI file uploads
 numpy>=1.26
+
+# ── Observability ─────────────────────────────────────────────────────
+prometheus-client>=0.20
+

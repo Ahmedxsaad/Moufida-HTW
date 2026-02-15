@@ -24,17 +24,21 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # ── Make sure package imports work when running from this directory ────
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Ensure infrastructure package is importable
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from api.routes import router
 from storage import qdrant, mongo
 from services import llm
 from tools.agent_tools import TOOL_DEFINITIONS
 
-logger = logging.getLogger("organisation_service")
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s",
-)
+from infrastructure.observability.integration import setup_observability
+from infrastructure.observability.logging import setup_logging, get_logger
+from infrastructure.observability.config import ObservabilityConfig
+
+_obs_config = ObservabilityConfig.from_env(service_name="organisation_service")
+setup_logging(_obs_config)
+logger = get_logger("organisation_service")
 
 
 # ── Lifespan ──────────────────────────────────────────────────────────
@@ -92,6 +96,29 @@ app = FastAPI(
     ),
     version="0.1.0",
     lifespan=lifespan,
+)
+
+# ── Observability ───────────────────────────────────────────────────────
+
+async def _mongo_ping() -> bool:
+    try:
+        docs = await mongo.get_all_metadata(limit=1)
+        return True
+    except Exception:
+        return False
+
+async def _qdrant_ping() -> bool:
+    try:
+        await qdrant.count_points()
+        return True
+    except Exception:
+        return False
+
+setup_observability(
+    app,
+    service_name="organisation_service",
+    mongo_check=_mongo_ping,
+    qdrant_check=_qdrant_ping,
 )
 
 app.add_middleware(

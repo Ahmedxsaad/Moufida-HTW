@@ -11,25 +11,31 @@ Endpoints:
   - GET  /api/stats               → Database statistics
 """
 
+import sys
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+# Ensure infrastructure package is importable
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from config.settings import SERVICE_HOST, SERVICE_PORT, LLM_BASE_URL
 from api.routes import router
 from storage import qdrant, mongo
 from services import llm
 
-# ── Logging ───────────────────────────────────────────────────────────
+from infrastructure.observability.integration import setup_observability
+from infrastructure.observability.logging import setup_logging, get_logger
+from infrastructure.observability.config import ObservabilityConfig
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
-logger = logging.getLogger(__name__)
+# ── Logging ─────────────────────────────────────────────────────────────
+
+_obs_config = ObservabilityConfig.from_env(service_name="search_service")
+setup_logging(_obs_config)
+logger = get_logger(__name__)
 
 
 # ── Lifespan (startup/shutdown) ───────────────────────────────────────
@@ -83,6 +89,15 @@ app = FastAPI(
     description="Semantic search across multimodal knowledge base using CLIP embeddings",
     version="1.0.0",
     lifespan=lifespan,
+)
+
+# ── Observability ───────────────────────────────────────────────────────
+
+setup_observability(
+    app,
+    service_name="search_service",
+    mongo_check=mongo.check_connection,
+    qdrant_check=qdrant.check_collection_exists,
 )
 
 # CORS middleware

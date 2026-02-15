@@ -17,3 +17,7 @@ networkx>=3.2              # graph connected-components
 
 # ── Utilities ─────────────────────────────────────────────────────────
 python-multipart>=0.0.9    # for FastAPI file uploads
+
+# ── Observability ─────────────────────────────────────────────────────
+prometheus-client>=0.20
+

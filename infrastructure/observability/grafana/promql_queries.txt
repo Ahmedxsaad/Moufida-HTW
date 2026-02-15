@@ -1,0 +1,107 @@
+# ═══════════════════════════════════════════════════════════════════════
+# COPP Platform — Sample PromQL Queries
+# ═══════════════════════════════════════════════════════════════════════
+#
+# All queries assume the default namespace "copp".
+# Replace "copp" with your METRICS_NAMESPACE environment variable value
+# if you've customised it.
+#
+# ── API Latency ───────────────────────────────────────────────────────
+#
+# Request rate (per second, 5m window):
+#   sum(rate(copp_http_requests_total[5m])) by (endpoint)
+#
+# p50 latency per endpoint:
+#   histogram_quantile(0.50, sum(rate(copp_http_request_duration_seconds_bucket[5m])) by (le, endpoint))
+#
+# p95 latency per endpoint:
+#   histogram_quantile(0.95, sum(rate(copp_http_request_duration_seconds_bucket[5m])) by (le, endpoint))
+#
+# p99 latency per endpoint:
+#   histogram_quantile(0.99, sum(rate(copp_http_request_duration_seconds_bucket[5m])) by (le, endpoint))
+#
+# Average latency per endpoint:
+#   sum(rate(copp_http_request_duration_seconds_sum[5m])) by (endpoint) /
+#   sum(rate(copp_http_request_duration_seconds_count[5m])) by (endpoint)
+#
+# ── LLM Latency ──────────────────────────────────────────────────────
+#
+# LLM call rate:
+#   sum(rate(copp_llm_calls_total[5m])) by (operation, status)
+#
+# p95 LLM call duration:
+#   histogram_quantile(0.95, sum(rate(copp_llm_call_duration_seconds_bucket[5m])) by (le, operation))
+#
+# LLM error rate:
+#   sum(rate(copp_llm_calls_total{status="error"}[5m])) by (operation)
+#
+# ── Embedding Latency ────────────────────────────────────────────────
+#
+# Embedding generation rate by modality:
+#   sum(rate(copp_embeddings_generated_total[5m])) by (modality)
+#
+# p95 embedding duration:
+#   histogram_quantile(0.95, sum(rate(copp_embedding_duration_seconds_bucket[5m])) by (le, modality))
+#
+# ── Retrieval / Qdrant Latency ───────────────────────────────────────
+#
+# Qdrant query rate:
+#   sum(rate(copp_qdrant_query_duration_seconds_count[5m])) by (operation)
+#
+# p95 Qdrant query duration:
+#   histogram_quantile(0.95, sum(rate(copp_qdrant_query_duration_seconds_bucket[5m])) by (le, operation))
+#
+# End-to-end retrieval p95:
+#   histogram_quantile(0.95, sum(rate(copp_retrieval_duration_seconds_bucket[5m])) by (le, operation))
+#
+# ── Background Jobs ──────────────────────────────────────────────────
+#
+# Job execution rate:
+#   sum(rate(copp_background_jobs_total[5m])) by (job_name, status)
+#
+# p95 job duration:
+#   histogram_quantile(0.95, sum(rate(copp_background_job_duration_seconds_bucket[5m])) by (le, job_name))
+#
+# Failed job rate:
+#   sum(rate(copp_background_jobs_total{status="error"}[5m])) by (job_name)
+#
+# ── Error Rate ───────────────────────────────────────────────────────
+#
+# Total error rate:
+#   sum(rate(copp_errors_total[5m])) by (error_type, component)
+#
+# HTTP 5xx rate:
+#   sum(rate(copp_http_requests_total{status_code=~"5.."}[5m])) by (endpoint)
+#
+# ── Domain Gauges ────────────────────────────────────────────────────
+#
+# Active memory count:
+#   copp_active_memory_count
+#
+# Knowledge gap count:
+#   copp_knowledge_gap_count
+#
+# Digest count:
+#   copp_digest_count
+#
+# Memory growth rate (per hour):
+#   deriv(copp_active_memory_count[1h])
+#
+# ── Ingestion ────────────────────────────────────────────────────────
+#
+# Ingestion rate by file type:
+#   sum(rate(copp_ingestions_total[5m])) by (file_type, status)
+#
+# p95 ingestion duration:
+#   histogram_quantile(0.95, sum(rate(copp_ingestion_duration_seconds_bucket[5m])) by (le, file_type))
+#
+# ── SLO / Alerting Queries ───────────────────────────────────────────
+#
+# API availability (% of non-5xx requests):
+#   1 - (sum(rate(copp_http_requests_total{status_code=~"5.."}[5m])) / sum(rate(copp_http_requests_total[5m])))
+#
+# Apdex-like score (threshold 0.5s, tolerating 2.0s):
+#   (
+#     sum(rate(copp_http_request_duration_seconds_bucket{le="0.5"}[5m]))
+#     + sum(rate(copp_http_request_duration_seconds_bucket{le="2.0"}[5m]))
+#   ) / (2 * sum(rate(copp_http_request_duration_seconds_count[5m])))
