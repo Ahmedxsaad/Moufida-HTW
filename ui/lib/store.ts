@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import type {
   PanelId,
   MemoryNode,
@@ -150,3 +151,42 @@ export const useBackendStore = create<BackendState>((set) => ({
   setPointCount: (n) => set({ pointCount: n }),
   setWatchedDirs: (dirs) => set({ watchedDirs: dirs }),
 }));
+
+// ─── UI Settings Store (Persisted) ─────────────────────────
+
+interface UISettingsState {
+  overlayOpacity: number;
+  animSpeed: number;
+  enableBlur: boolean;
+  enableAnimations: boolean;
+  setOverlayOpacity: (value: number) => void;
+  setAnimSpeed: (value: number) => void;
+  setEnableBlur: (value: boolean) => void;
+  setEnableAnimations: (value: boolean) => void;
+  resetSettings: () => void;
+}
+
+export const useUISettingsStore = create<UISettingsState>()(
+  persist(
+    (set) => ({
+      overlayOpacity: 85,
+      animSpeed: 250,
+      enableBlur: true,
+      enableAnimations: true,
+      setOverlayOpacity: (overlayOpacity) => set({ overlayOpacity }),
+      setAnimSpeed: (animSpeed) => set({ animSpeed }),
+      setEnableBlur: (enableBlur) => set({ enableBlur }),
+      setEnableAnimations: (enableAnimations) => set({ enableAnimations }),
+      resetSettings: () =>
+        set({
+          overlayOpacity: 85,
+          animSpeed: 250,
+          enableBlur: true,
+          enableAnimations: true,
+        }),
+    }),
+    {
+      name: "copp-ui-settings",
+    },
+  ),
+);

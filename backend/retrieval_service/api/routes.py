@@ -243,12 +243,6 @@ async def get_graph():
     return await get_full_graph_data()
 
 
-@router.get("/graph/{qdrant_id}")
-async def get_graph_node(qdrant_id: int):
-    """Sub-graph around a single node."""
-    return await get_node_graph(qdrant_id)
-
-
 @router.post("/graph/rebuild")
 async def rebuild_graph():
     """Rebuild the entire similarity graph from all stored vectors."""
@@ -494,6 +488,12 @@ async def get_modality_colors():
     return {"colors": MODALITY_COLORS}
 
 
+@router.get("/graph/{qdrant_id}")
+async def get_graph_node(qdrant_id: int):
+    """Sub-graph around a single node."""
+    return await get_node_graph(qdrant_id)
+
+
 # ══════════════════════════════════════════════════════════════════════
 #  WEEKLY DIGEST
 # ══════════════════════════════════════════════════════════════════════
@@ -523,4 +523,3 @@ async def api_generate_digest():
     except Exception as e:
         logger.error("Digest generation failed: %s", e)
         raise HTTPException(500, f"Digest generation failed: {e}")
-

@@ -3,11 +3,10 @@
 // SettingsPanel — polished settings with backend status
 // ============================================================
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Settings,
   Monitor,
-  Gauge,
   FolderOpen,
   RotateCcw,
   Zap,
@@ -19,7 +18,7 @@ import {
   Database,
   Server,
 } from "lucide-react";
-import { useBackendStore } from "@/lib/store";
+import { useBackendStore, useUISettingsStore } from "@/lib/store";
 import { fetchStatus, fetchWatchedDirs, removeWatchedDir } from "@/lib/api";
 
 /* ---------- Reusable controls ---------- */
@@ -41,7 +40,7 @@ function ToggleControl({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative h-5 w-9 rounded-full transition-colors duration-200 cursor-pointer
-          ${checked ? "bg-[#76b900]" : "bg-white/10"}`}
+          ${checked ? "bg-purple-500" : "bg-white/10"}`}
       >
         <span
           className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200
@@ -81,7 +80,7 @@ function SliderControl({
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
           className="h-1 w-24 cursor-pointer appearance-none rounded-full bg-white/10
-                     accent-[#76b900]"
+                     accent-purple-500"
         />
         <span className="w-12 text-right font-mono text-xs text-gray-300">
           {value}
@@ -95,7 +94,7 @@ function SliderControl({
 function SectionHeader({ icon: Icon, title }: { icon: React.ElementType; title: string }) {
   return (
     <div className="flex items-center gap-2 border-b border-white/5 pb-2 pt-4 first:pt-0">
-      <Icon size={14} className="text-[#76b900]" />
+      <Icon size={14} className="text-purple-400" />
       <span className="text-xs font-semibold uppercase tracking-wider text-gray-300">{title}</span>
     </div>
   );
@@ -105,16 +104,21 @@ function SectionHeader({ icon: Icon, title }: { icon: React.ElementType; title: 
 
 export default function SettingsPanel() {
   const { connected, pointCount, watchedDirs, setWatchedDirs, setPointCount, setConnected } = useBackendStore();
+  const {
+    overlayOpacity,
+    animSpeed,
+    enableBlur,
+    enableAnimations,
+    setOverlayOpacity,
+    setAnimSpeed,
+    setEnableBlur,
+    setEnableAnimations,
+    resetSettings,
+  } = useUISettingsStore();
   const [apiEndpoint] = useState("http://127.0.0.1:8100/api");
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Local display settings (not persisted to backend)
-  const [overlayOpacity, setOverlayOpacity] = useState(85);
-  const [animSpeed, setAnimSpeed] = useState(250);
-  const [enableBlur, setEnableBlur] = useState(true);
-  const [enableAnimations, setEnableAnimations] = useState(true);
-
-  const refreshStatus = async () => {
+  const refreshStatus = useCallback(async () => {
     setIsRefreshing(true);
     try {
       const status = await fetchStatus();
@@ -126,11 +130,11 @@ export default function SettingsPanel() {
     } finally {
       setIsRefreshing(false);
     }
-  };
+  }, [setConnected, setPointCount, setWatchedDirs]);
 
   useEffect(() => {
     refreshStatus();
-  }, []);
+  }, [refreshStatus]);
 
   const handleRemoveDir = async (dir: string) => {
     try {
@@ -145,7 +149,7 @@ export default function SettingsPanel() {
   return (
     <div className="flex h-full flex-col gap-1 overflow-y-auto pr-1 scrollbar-thin">
       <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-        <Settings size={20} className="text-[#76b900]" />
+        <Settings size={20} className="text-purple-400" />
         Settings
       </h2>
 
@@ -156,11 +160,11 @@ export default function SettingsPanel() {
           <span className="text-xs text-gray-400">Connection</span>
           <div className="flex items-center gap-2">
             {connected ? (
-              <Wifi size={12} className="text-[#76b900]" />
+              <Wifi size={12} className="text-purple-400" />
             ) : (
               <WifiOff size={12} className="text-red-400" />
             )}
-            <span className={`text-xs font-medium ${connected ? "text-[#76b900]" : "text-red-400"}`}>
+            <span className={`text-xs font-medium ${connected ? "text-purple-400" : "text-red-400"}`}>
               {connected ? "Connected" : "Offline"}
             </span>
           </div>
@@ -176,8 +180,8 @@ export default function SettingsPanel() {
         <div className="flex items-center justify-between">
           <span className="text-xs text-gray-400">Points in Qdrant</span>
           <div className="flex items-center gap-1.5">
-            <Database size={11} className="text-[#76b900]" />
-            <span className="text-xs text-[#76b900] font-mono">{pointCount ?? "—"}</span>
+            <Database size={11} className="text-purple-400" />
+            <span className="text-xs text-purple-400 font-mono">{pointCount ?? "—"}</span>
           </div>
         </div>
         <button
@@ -185,7 +189,7 @@ export default function SettingsPanel() {
           disabled={isRefreshing}
           className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5
                      px-4 py-2 text-xs font-medium text-gray-300 transition
-                     hover:border-[#76b900]/50 hover:text-[#76b900] disabled:opacity-30 cursor-pointer"
+                     hover:border-purple-400/50 hover:text-purple-300 disabled:opacity-30 cursor-pointer"
         >
           {isRefreshing ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
           {isRefreshing ? "Refreshing…" : "Refresh Status"}
@@ -241,12 +245,7 @@ export default function SettingsPanel() {
       <SectionHeader icon={Zap} title="Advanced" />
       <div className="flex flex-col gap-3 py-2 pb-4">
         <button
-          onClick={() => {
-            setOverlayOpacity(85);
-            setAnimSpeed(250);
-            setEnableBlur(true);
-            setEnableAnimations(true);
-          }}
+          onClick={resetSettings}
           className="flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10
                      px-4 py-2.5 text-xs font-medium text-red-400 transition
                      hover:border-red-500/50 hover:bg-red-500/20 cursor-pointer"

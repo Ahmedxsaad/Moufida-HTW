@@ -43,9 +43,9 @@ const ICON_MAP: Record<string, React.ElementType> = {
 };
 
 const STATUS_COLORS: Record<AgentState, string> = {
-  running: "bg-[#76b900]",
+  running: "bg-purple-500",
   indexing: "bg-yellow-400",
-  thinking: "bg-purple-400",
+  thinking: "bg-violet-400",
   idle: "bg-gray-500",
   completed: "bg-cyan-400",
   error: "bg-red-500",
@@ -137,7 +137,7 @@ export default function AgentsPanel() {
   return (
     <div className="flex flex-col gap-3">
       <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-        <Cpu size={20} className="text-[#76b900]" />
+        <Cpu size={20} className="text-purple-400" />
         AI Agents
       </h2>
       <p className="text-xs text-gray-500">
@@ -155,7 +155,7 @@ export default function AgentsPanel() {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <div className="rounded-lg bg-white/5 p-2">
-                    <Icon size={18} className="text-[#76b900]" />
+                    <Icon size={18} className="text-purple-400" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ export default function AgentsPanel() {
                   <button
                     onClick={() => runAgent(agent.name)}
                     disabled={!connected}
-                    className="rounded-lg p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-[#76b900] disabled:opacity-30 cursor-pointer"
+                    className="rounded-lg p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-purple-400 disabled:opacity-30 cursor-pointer"
                     aria-label={`Start ${agent.name}`}
                   >
                     <Play size={14} />
@@ -196,12 +196,12 @@ export default function AgentsPanel() {
                 <div className="mb-1 flex items-center justify-between text-xs">
                   <span className="text-gray-400">{agent.taskLabel}</span>
                   {(agent.processedCount ?? 0) > 0 && (
-                    <span className="font-mono text-[#76b900]">{agent.processedCount} files</span>
+                    <span className="font-mono text-purple-400">{agent.processedCount} files</span>
                   )}
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-full rounded-full bg-[#76b900] transition-all duration-300"
+                    className="h-full rounded-full bg-purple-500 transition-all duration-300"
                     style={{ width: `${agent.progress ?? 0}%` }}
                   />
                 </div>

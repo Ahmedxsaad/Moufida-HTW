@@ -50,9 +50,9 @@ const FILE_DOT_COLORS: Record<string, string> = {
   text: "bg-blue-400",
   pdf: "bg-red-400",
   image: "bg-pink-400",
-  audio: "bg-purple-400",
+  audio: "bg-violet-400",
   video: "bg-indigo-400",
-  code: "bg-[#76b900]",
+  code: "bg-purple-500",
   html: "bg-cyan-400",
   webpage: "bg-teal-400",
   docx: "bg-blue-500",
@@ -273,7 +273,7 @@ export default function FilesPanel() {
         {/* Loading */}
         {isLoadingDetail && (
           <div className="flex items-center justify-center py-8">
-            <Loader2 size={20} className="animate-spin text-[#76b900]" />
+            <Loader2 size={20} className="animate-spin text-purple-400" />
           </div>
         )}
 
@@ -294,7 +294,7 @@ export default function FilesPanel() {
           <button
             onClick={() => selectedFile.qdrant_id && focusNode(String(selectedFile.qdrant_id))}
             className="flex items-center gap-1.5 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-300
-                       transition hover:border-[#76b900]/50 hover:text-[#76b900] cursor-pointer justify-center"
+                       transition hover:border-purple-400/50 hover:text-purple-300 cursor-pointer justify-center"
           >
             <Eye size={12} /> View in Graph
           </button>
@@ -309,7 +309,7 @@ export default function FilesPanel() {
       {/* Header + folder bar */}
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          <FolderOpen size={20} className="text-[#76b900]" />
+          <FolderOpen size={20} className="text-purple-400" />
           Files
         </h2>
         <div className="flex items-center gap-2">
@@ -328,7 +328,7 @@ export default function FilesPanel() {
       {/* Watched directories */}
       {watchedDirs.length > 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm">
-          <FolderOpen size={16} className="shrink-0 text-[#76b900]" />
+          <FolderOpen size={16} className="shrink-0 text-purple-400" />
           <span className="truncate font-mono text-xs text-gray-300">
             {watchedDirs.map((d) => d.split("/").pop()).join(", ")}
           </span>
@@ -340,14 +340,14 @@ export default function FilesPanel() {
         <button
           onClick={() => { setShowAddDir(!showAddDir); setShowAddUrl(false); }}
           className="flex items-center gap-1 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300
-                     transition hover:border-[#76b900]/50 hover:text-[#76b900] cursor-pointer"
+                     transition hover:border-purple-400/50 hover:text-purple-300 cursor-pointer"
         >
           <Plus size={12} /> Directory
         </button>
         <button
           onClick={() => { setShowAddUrl(!showAddUrl); setShowAddDir(false); }}
           className="flex items-center gap-1 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300
-                     transition hover:border-[#76b900]/50 hover:text-[#76b900] cursor-pointer"
+                     transition hover:border-purple-400/50 hover:text-purple-300 cursor-pointer"
         >
           <Plus size={12} /> URL
         </button>
@@ -361,13 +361,13 @@ export default function FilesPanel() {
             onChange={(e) => setNewDirPath(e.target.value)}
             placeholder="/path/to/directory"
             className="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white
-                       placeholder-gray-500 outline-none focus:border-[#76b900]/50"
+                       placeholder-gray-500 outline-none focus:border-purple-400/50"
           />
           <button
             onClick={handleIngestDir}
             disabled={isIngesting || !newDirPath.trim()}
-            className="rounded-lg bg-[#76b900] px-3 py-2 text-xs font-semibold text-black
-                       hover:bg-[#8ad400] disabled:opacity-30 cursor-pointer"
+            className="rounded-lg bg-purple-500 px-3 py-2 text-xs font-semibold text-white
+                       hover:bg-purple-600 disabled:opacity-30 cursor-pointer"
           >
             {isIngesting ? <Loader2 size={14} className="animate-spin" /> : "Ingest"}
           </button>
@@ -382,13 +382,13 @@ export default function FilesPanel() {
             onChange={(e) => setNewUrl(e.target.value)}
             placeholder="https://example.com"
             className="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white
-                       placeholder-gray-500 outline-none focus:border-[#76b900]/50"
+                       placeholder-gray-500 outline-none focus:border-purple-400/50"
           />
           <button
             onClick={handleIngestUrl}
             disabled={isIngesting || !newUrl.trim()}
-            className="rounded-lg bg-[#76b900] px-3 py-2 text-xs font-semibold text-black
-                       hover:bg-[#8ad400] disabled:opacity-30 cursor-pointer"
+            className="rounded-lg bg-purple-500 px-3 py-2 text-xs font-semibold text-white
+                       hover:bg-purple-600 disabled:opacity-30 cursor-pointer"
           >
             {isIngesting ? <Loader2 size={14} className="animate-spin" /> : "Ingest"}
           </button>
@@ -405,7 +405,7 @@ export default function FilesPanel() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search files…"
             className="w-full rounded-lg border border-white/10 bg-[#1a1a1a] py-2 pl-9 pr-3 text-sm text-white
-                       placeholder-gray-500 outline-none transition focus:border-[#76b900]/50"
+                       placeholder-gray-500 outline-none transition focus:border-purple-400/50"
           />
         </div>
 
@@ -426,14 +426,14 @@ export default function FilesPanel() {
         <div className="flex rounded-lg border border-white/10">
           <button
             onClick={() => setViewMode("grid")}
-            className={`p-2 cursor-pointer ${viewMode === "grid" ? "text-[#76b900]" : "text-gray-500 hover:text-white"}`}
+            className={`p-2 cursor-pointer ${viewMode === "grid" ? "text-purple-400" : "text-gray-500 hover:text-white"}`}
             aria-label="Grid view"
           >
             <Grid3X3 size={14} />
           </button>
           <button
             onClick={() => setViewMode("list")}
-            className={`p-2 cursor-pointer ${viewMode === "list" ? "text-[#76b900]" : "text-gray-500 hover:text-white"}`}
+            className={`p-2 cursor-pointer ${viewMode === "list" ? "text-purple-400" : "text-gray-500 hover:text-white"}`}
             aria-label="List view"
           >
             <List size={14} />
@@ -451,7 +451,7 @@ export default function FilesPanel() {
               className="flex items-center gap-1 capitalize hover:text-white cursor-pointer"
             >
               {key}
-              {sortKey === key && <ArrowUpDown size={10} className="text-[#76b900]" />}
+              {sortKey === key && <ArrowUpDown size={10} className="text-purple-400" />}
             </button>
           ))}
         </div>
@@ -485,7 +485,7 @@ export default function FilesPanel() {
                   key={i}
                   onClick={() => handleViewFile(file)}
                   className="flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02]
-                             p-3 text-center transition hover:border-[#76b900]/30 hover:bg-white/5 cursor-pointer"
+                             p-3 text-center transition hover:border-purple-400/30 hover:bg-white/5 cursor-pointer"
                 >
                   <Icon size={28} className="text-gray-400" />
                   <span className="w-full truncate text-xs font-medium text-white" title={file.name}>
@@ -509,7 +509,7 @@ export default function FilesPanel() {
               >
                 <div className="flex items-center gap-2 truncate">
                   <Icon size={14} className="shrink-0 text-gray-400" />
-                  <span className="truncate text-white group-hover:text-[#76b900] transition-colors" title={file.path}>
+                  <span className="truncate text-white group-hover:text-purple-300 transition-colors" title={file.path}>
                     {file.name}
                   </span>
                 </div>

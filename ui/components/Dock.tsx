@@ -29,9 +29,9 @@ export default function Dock() {
 
   return (
     <nav
-      className="fixed top-4 left-1/2 z-[9999] -translate-x-1/2 flex items-center gap-1
-                 rounded-2xl border border-white/10 bg-black/60 px-2 py-1.5
-                 shadow-[0_0_30px_rgba(118,185,0,0.15)] backdrop-blur-xl"
+      className="fixed top-4 left-1/2 z-[9999] -translate-x-1/2 flex items-center gap-1.5
+                 luxury-panel rounded-2xl px-2.5 py-2
+                 shadow-[0_12px_42px_rgba(0,0,0,0.3),0_0_0_1px_rgba(139,92,246,0.15)_inset]"
       role="navigation"
       aria-label="Overlay dock"
     >
@@ -47,14 +47,14 @@ export default function Dock() {
                         transition-all duration-200 cursor-pointer
                         ${
                           active
-                            ? "bg-[#76b900]/20 text-[#76b900] shadow-[0_0_12px_rgba(118,185,0,0.3)]"
-                            : "text-gray-400 hover:bg-white/5 hover:text-white"
+                            ? "bg-purple-500/20 text-purple-100 shadow-[inset_0_0_0_1px_rgba(168,85,247,0.5)]"
+                            : "text-gray-300 hover:bg-white/[0.08] hover:text-white"
                         }`}
           >
             <Icon size={18} />
             <span className="hidden sm:inline">{label}</span>
             {active && (
-              <span className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded bg-[#76b900]" />
+              <span className="absolute bottom-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded bg-purple-400" />
             )}
           </button>
         );

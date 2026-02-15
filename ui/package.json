@@ -9,7 +9,10 @@
     "lint": "eslint",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "cf:build": "next build",
+    "cf:deploy": "npm run cf:build && wrangler deploy",
+    "cf:dev": "npm run cf:build && wrangler dev"
   },
   "dependencies": {
     "@sigma/node-border": "^3.0.0",
@@ -22,6 +25,7 @@
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+    "react-icons": "^5.5.0",
     "sigma": "^3.0.2",
     "zustand": "^5.0.11"
   },
@@ -34,6 +38,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.1.6",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.32.0"
   }
 }

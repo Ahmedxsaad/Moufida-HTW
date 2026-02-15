@@ -96,21 +96,23 @@ export default function CopilotPanel() {
   }, []);
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-          <Sparkles size={20} className="text-[#76b900]" />
+    <div className="flex h-full flex-col bg-gradient-to-b from-transparent to-purple-950/5">
+      {/* Header with elegant styling */}
+      <div className="flex items-center justify-between pb-4 border-b border-purple-500/10">
+        <h2 className="flex items-center gap-3 text-xl font-semibold tracking-tight text-white">
+          <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-400/20">
+            <Sparkles size={20} className="text-purple-400" />
+          </div>
           AI Copilot
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {!connected && (
-            <span className="text-[10px] text-red-400">offline</span>
+            <span className="px-2 py-1 rounded-lg bg-red-500/10 border border-red-400/20 text-[10px] text-red-400 font-medium">offline</span>
           )}
           {messages.length > 0 && (
             <button
               onClick={clearChat}
-              className="rounded-lg p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-red-400 cursor-pointer"
+              className="rounded-xl p-2 text-gray-400 transition-all duration-200 hover:bg-red-500/10 hover:text-red-400 border border-transparent hover:border-red-400/20 cursor-pointer"
               aria-label="Clear chat"
             >
               <Trash2 size={14} />
@@ -120,18 +122,24 @@ export default function CopilotPanel() {
       </div>
 
       {/* Messages */}
-      <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto pr-1 scrollbar-thin">
+      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto pr-2 py-4 scrollbar-thin">
         {messages.length === 0 && !isTyping && (
-          <div className="flex flex-col items-center gap-4 py-8 text-center">
-            <MessageSquare size={40} className="text-gray-600" />
-            <p className="text-sm text-gray-500">Start a conversation or pick a prompt below</p>
-            <div className="flex flex-wrap justify-center gap-2">
+          <div className="flex flex-col items-center gap-6 py-12 text-center">
+            <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-400/20">
+              <MessageSquare size={48} className="text-purple-400" />
+            </div>
+            <div>
+              <p className="text-base font-medium text-gray-300 mb-2">Start a conversation</p>
+              <p className="text-sm text-gray-500">Choose a prompt or ask anything</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 mt-2">
               {STARTER_PROMPTS.map((p) => (
                 <button
                   key={p}
                   onClick={() => sendMessage(p)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300
-                             transition hover:border-[#76b900]/50 hover:text-[#76b900] cursor-pointer"
+                  className="rounded-xl border border-purple-400/20 bg-purple-500/5 px-4 py-2 text-xs text-gray-300
+                             transition-all duration-200 hover:border-purple-400/40 hover:bg-purple-500/10 hover:text-purple-300 cursor-pointer
+                             hover:scale-105"
                 >
                   {p}
                 </button>
@@ -143,26 +151,26 @@ export default function CopilotPanel() {
         {messages.map((msg) => (
           <div
             key={msg.id || msg.timestamp}
-            className={`group flex flex-col gap-1 ${msg.role === "user" ? "items-end" : "items-start"}`}
+            className={`group flex flex-col gap-2 ${msg.role === "user" ? "items-end" : "items-start"}`}
           >
             <div
-              className={`relative max-w-[90%] rounded-xl px-3 py-2 text-sm leading-relaxed
+                className={`relative max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-lg
                 ${
                   msg.role === "user"
-                    ? "bg-[#76b900]/20 text-white"
-                    : "border border-white/10 bg-white/5 text-gray-200"
-                }`}
+                      ? "border border-purple-400/30 bg-gradient-to-br from-purple-500/20 to-purple-600/10 text-white backdrop-blur-sm"
+                      : "border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.04] text-gray-100 backdrop-blur-sm"
+                  }`}
             >
               <span className="whitespace-pre-wrap">{msg.content}</span>
               {msg.role === "assistant" && (
                 <button
                   onClick={() => copyMessage(msg)}
-                  className="absolute -right-2 -top-2 rounded-md bg-black/80 p-1 opacity-0 transition
-                             group-hover:opacity-100 cursor-pointer"
+                  className="absolute -right-2 -top-2 rounded-lg bg-black/90 p-1.5 opacity-0 transition-all duration-200
+                             group-hover:opacity-100 hover:scale-110 cursor-pointer border border-purple-400/20"
                   aria-label="Copy message"
                 >
                   {copiedId === msg.id ? (
-                    <Check size={12} className="text-[#76b900]" />
+                    <Check size={12} className="text-purple-400" />
                   ) : (
                     <Copy size={12} className="text-gray-400" />
                   )}
@@ -170,7 +178,7 @@ export default function CopilotPanel() {
               )}
             </div>
             {msg.timestamp && (
-              <span className="px-1 text-[10px] text-gray-600">
+              <span className="px-2 text-[10px] text-gray-600 font-medium">
                 {new Date(msg.timestamp).toLocaleTimeString()}
               </span>
             )}
@@ -180,21 +188,21 @@ export default function CopilotPanel() {
         {/* Streaming indicator */}
         {isStreaming && streamingContent && (
           <div className="flex justify-start">
-            <div className="max-w-[90%] rounded-xl px-3 py-2 text-sm border border-white/10 bg-white/5 text-gray-200 leading-relaxed">
+            <div className="max-w-[85%] rounded-2xl px-4 py-3 text-sm border border-purple-400/20 bg-gradient-to-br from-white/[0.08] to-white/[0.04] text-gray-100 leading-relaxed shadow-lg backdrop-blur-sm">
               <span className="whitespace-pre-wrap">{streamingContent}</span>
-              <span className="inline-block w-1.5 h-4 bg-[#76b900] animate-pulse ml-0.5" />
+              <span className="inline-block w-1.5 h-4 bg-purple-400 animate-pulse ml-1" />
             </div>
           </div>
         )}
 
         {isTyping && !streamingContent && (
-          <div className="flex items-center gap-2 text-xs text-gray-400">
-            <span className="flex gap-1">
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#76b900]" style={{ animationDelay: "0ms" }} />
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#76b900]" style={{ animationDelay: "150ms" }} />
-              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#76b900]" style={{ animationDelay: "300ms" }} />
+          <div className="flex items-center gap-3 px-2 py-1 text-xs text-gray-400">
+            <span className="flex gap-1.5">
+              <span className="h-2 w-2 animate-bounce rounded-full bg-purple-400" style={{ animationDelay: "0ms" }} />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-purple-400" style={{ animationDelay: "150ms" }} />
+              <span className="h-2 w-2 animate-bounce rounded-full bg-purple-400" style={{ animationDelay: "300ms" }} />
             </span>
-            Thinking…
+            <span className="font-medium">Thinking…</span>
           </div>
         )}
       </div>
@@ -205,24 +213,28 @@ export default function CopilotPanel() {
           e.preventDefault();
           sendMessage(input);
         }}
-        className="mt-3 flex items-center gap-2"
+        className="mt-4 pt-4 border-t border-purple-500/10"
       >
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about your files…"
-          className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white
-                     placeholder-gray-500 outline-none transition focus:border-[#76b900]/50"
-        />
-        <button
-          type="submit"
-          disabled={!input.trim() || isTyping}
-          className="rounded-xl bg-[#76b900] p-2.5 text-black transition hover:bg-[#8ad400]
-                     disabled:opacity-30 cursor-pointer"
-          aria-label="Send message"
-        >
-          <Send size={16} />
-        </button>
+        <div className="flex items-center gap-3">
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask about your files…"
+            className="flex-1 rounded-xl border border-purple-400/20 bg-white/[0.05] px-4 py-3 text-sm text-white
+                       placeholder-gray-500 outline-none transition-all duration-200 focus:border-purple-400/50 focus:bg-white/[0.08]
+                       backdrop-blur-sm shadow-inner"
+          />
+          <button
+            type="submit"
+            disabled={!input.trim() || isTyping}
+            className="rounded-xl border border-purple-500/40 bg-gradient-to-br from-purple-500 to-purple-600 p-3 text-white 
+                       transition-all duration-200 hover:from-purple-600 hover:to-purple-700 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/25
+                       disabled:opacity-30 disabled:hover:scale-100 cursor-pointer"
+            aria-label="Send message"
+          >
+            <Send size={18} />
+          </button>
+        </div>
       </form>
     </div>
   );
