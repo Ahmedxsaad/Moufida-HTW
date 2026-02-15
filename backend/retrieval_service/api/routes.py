@@ -83,6 +83,26 @@ class ToolCallRequest(BaseModel):
     arguments: dict
 
 
+class ChatMessageRequest(BaseModel):
+    id: str | None = None
+    role: str
+    content: str
+    timestamp: int | None = None
+
+
+class ChatAppendRequest(BaseModel):
+    message: ChatMessageRequest
+    title: str = "Copilot"
+
+
+class ChatConversationCreateRequest(BaseModel):
+    title: str = "Copilot"
+
+
+class ChatConversationRenameRequest(BaseModel):
+    title: str
+
+
 # ══════════════════════════════════════════════════════════════════════
 #  CONFIG – watched directories
 # ══════════════════════════════════════════════════════════════════════
@@ -269,6 +289,56 @@ async def service_status():
         "points_in_qdrant": point_count,
         "watched_directories": load_watched_dirs(),
     }
+
+
+@router.get("/health")
+async def service_health():
+    return await service_status()
+
+
+@router.get("/chat/conversations/{conversation_id}")
+async def get_chat_conversation(conversation_id: str, limit: int = 200):
+    data = await mongo.get_conversation(conversation_id, limit=limit)
+    return data
+
+
+@router.get("/chat/conversations")
+async def list_chat_conversations(limit: int = 50):
+    conversations = await mongo.list_conversations(limit=limit)
+    return {"conversations": conversations}
+
+
+@router.post("/chat/conversations/{conversation_id}")
+async def create_chat_conversation(conversation_id: str, req: ChatConversationCreateRequest):
+    await mongo.create_conversation(conversation_id, title=req.title)
+    return {"status": "created", "conversation_id": conversation_id, "title": req.title}
+
+
+@router.patch("/chat/conversations/{conversation_id}")
+async def rename_chat_conversation(conversation_id: str, req: ChatConversationRenameRequest):
+    title = req.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="title cannot be empty")
+    await mongo.rename_conversation(conversation_id, title=title)
+    return {"status": "renamed", "conversation_id": conversation_id, "title": title}
+
+
+@router.post("/chat/conversations/{conversation_id}/messages")
+async def append_chat_message(conversation_id: str, req: ChatAppendRequest):
+    message = {
+        "id": req.message.id,
+        "role": req.message.role,
+        "content": req.message.content,
+        "timestamp": req.message.timestamp,
+    }
+    await mongo.append_conversation_message(conversation_id, message, title=req.title)
+    return {"status": "ok", "conversation_id": conversation_id}
+
+
+@router.delete("/chat/conversations/{conversation_id}")
+async def clear_chat_conversation(conversation_id: str):
+    await mongo.clear_conversation(conversation_id)
+    return {"status": "cleared", "conversation_id": conversation_id}
 
 
 @router.get("/metadata")

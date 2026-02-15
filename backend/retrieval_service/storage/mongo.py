@@ -9,6 +9,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 from config.settings import (
     MONGO_URI, MONGO_DB, MONGO_METADATA_COL, MONGO_GRAPH_COL, MONGO_TIMELINE_COL,
+    MONGO_CHAT_COL,
 )
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,10 @@ async def ensure_indexes():
     await timeline.create_index("seq")
     await timeline.create_index("event_type")
     await timeline.create_index("timestamp")
+
+    chats = db[MONGO_CHAT_COL]
+    await chats.create_index("conversation_id", unique=True)
+    await chats.create_index("updated_at")
 
 
 async def upsert_metadata(doc: dict) -> str:
@@ -270,3 +275,143 @@ async def get_timeline(skip: int = 0, limit: int = 5000) -> list[dict]:
 async def clear_timeline():
     db = _get_db()
     await db[MONGO_TIMELINE_COL].delete_many({})
+
+
+# ── Chat conversations collection ─────────────────────────────────────
+
+async def append_conversation_message(conversation_id: str, message: dict, title: str = "Copilot"):
+    db = _get_db()
+    now = dt.datetime.utcnow().isoformat()
+
+    normalized = {
+        "id": message.get("id") or "",
+        "role": message.get("role", "assistant"),
+        "content": message.get("content", ""),
+        "timestamp": int(message.get("timestamp") or int(dt.datetime.utcnow().timestamp() * 1000)),
+    }
+
+    await db[MONGO_CHAT_COL].update_one(
+        {"conversation_id": conversation_id},
+        {
+            "$setOnInsert": {
+                "conversation_id": conversation_id,
+                "title": title,
+                "created_at": now,
+            },
+            "$set": {"updated_at": now},
+            "$push": {"messages": {"$each": [normalized], "$slice": -1000}},
+        },
+        upsert=True,
+    )
+
+
+async def get_conversation(conversation_id: str, limit: int = 200) -> dict:
+    db = _get_db()
+    doc = await db[MONGO_CHAT_COL].find_one({"conversation_id": conversation_id})
+    if not doc:
+        return {
+            "conversation_id": conversation_id,
+            "title": "Copilot",
+            "created_at": None,
+            "updated_at": None,
+            "messages": [],
+        }
+
+    messages = doc.get("messages", [])
+    if limit > 0:
+        messages = messages[-limit:]
+
+    return {
+        "conversation_id": doc.get("conversation_id", conversation_id),
+        "title": doc.get("title", "Copilot"),
+        "created_at": doc.get("created_at"),
+        "updated_at": doc.get("updated_at"),
+        "messages": messages,
+    }
+
+
+async def clear_conversation(conversation_id: str):
+    db = _get_db()
+    now = dt.datetime.utcnow().isoformat()
+    await db[MONGO_CHAT_COL].update_one(
+        {"conversation_id": conversation_id},
+        {
+            "$setOnInsert": {
+                "conversation_id": conversation_id,
+                "title": "Copilot",
+                "created_at": now,
+            },
+            "$set": {
+                "updated_at": now,
+                "messages": [],
+            },
+        },
+        upsert=True,
+    )
+
+
+async def list_conversations(limit: int = 50) -> list[dict]:
+    db = _get_db()
+    cursor = (
+        db[MONGO_CHAT_COL]
+        .find({}, {"conversation_id": 1, "title": 1, "updated_at": 1, "created_at": 1, "messages": 1})
+        .sort("updated_at", -1)
+        .limit(limit)
+    )
+    docs = await cursor.to_list(length=limit)
+
+    output: list[dict] = []
+    for doc in docs:
+        messages = doc.get("messages", [])
+        last_message = messages[-1] if messages else None
+        output.append({
+            "conversation_id": doc.get("conversation_id", ""),
+            "title": doc.get("title", "Copilot"),
+            "created_at": doc.get("created_at"),
+            "updated_at": doc.get("updated_at"),
+            "message_count": len(messages),
+            "last_message": {
+                "role": last_message.get("role"),
+                "content": str(last_message.get("content", ""))[:160],
+                "timestamp": last_message.get("timestamp"),
+            } if last_message else None,
+        })
+    return output
+
+
+async def create_conversation(conversation_id: str, title: str = "Copilot"):
+    db = _get_db()
+    now = dt.datetime.utcnow().isoformat()
+    await db[MONGO_CHAT_COL].update_one(
+        {"conversation_id": conversation_id},
+        {
+            "$setOnInsert": {
+                "conversation_id": conversation_id,
+                "title": title,
+                "created_at": now,
+                "updated_at": now,
+                "messages": [],
+            },
+        },
+        upsert=True,
+    )
+
+
+async def rename_conversation(conversation_id: str, title: str):
+    db = _get_db()
+    now = dt.datetime.utcnow().isoformat()
+    await db[MONGO_CHAT_COL].update_one(
+        {"conversation_id": conversation_id},
+        {
+            "$set": {
+                "title": title,
+                "updated_at": now,
+            },
+            "$setOnInsert": {
+                "conversation_id": conversation_id,
+                "created_at": now,
+                "messages": [],
+            },
+        },
+        upsert=True,
+    )

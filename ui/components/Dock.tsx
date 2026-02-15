@@ -10,7 +10,6 @@ import {
   FolderOpen,
   BarChart3,
   Settings,
-  FileText,
 } from "lucide-react";
 import { useUIStore } from "@/lib/store";
 import type { PanelId } from "@/lib/types";
@@ -20,7 +19,6 @@ const ITEMS: { id: PanelId; label: string; Icon: React.ElementType }[] = [
   { id: "copilot", label: "Copilot", Icon: MessageSquare },
   { id: "files", label: "Files", Icon: FolderOpen },
   { id: "graph", label: "Graph", Icon: BarChart3 },
-  { id: "digest", label: "Digest", Icon: FileText },
   { id: "settings", label: "Settings", Icon: Settings },
 ];
 

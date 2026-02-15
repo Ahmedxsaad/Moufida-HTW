@@ -12,7 +12,8 @@
     "tauri:build": "tauri build",
     "cf:build": "next build",
     "cf:deploy": "npm run cf:build && wrangler deploy",
-    "cf:dev": "npm run cf:build && wrangler dev"
+    "cf:dev": "npm run cf:build && wrangler dev",
+    "smoke:overlay": "bash ../scripts/smoke_overlay.sh"
   },
   "dependencies": {
     "@sigma/node-border": "^3.0.0",
@@ -26,6 +27,8 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-icons": "^5.5.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "sigma": "^3.0.2",
     "zustand": "^5.0.11"
   },

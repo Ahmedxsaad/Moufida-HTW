@@ -109,10 +109,14 @@ export default function SettingsPanel() {
     animSpeed,
     enableBlur,
     enableAnimations,
+    llmBaseUrl,
+    llmModel,
     setOverlayOpacity,
     setAnimSpeed,
     setEnableBlur,
     setEnableAnimations,
+    setLlmBaseUrl,
+    setLlmModel,
     resetSettings,
   } = useUISettingsStore();
   const [apiEndpoint] = useState("http://127.0.0.1:8100/api");
@@ -239,6 +243,32 @@ export default function SettingsPanel() {
         />
         <ToggleControl label="Enable Blur Effects" checked={enableBlur} onChange={setEnableBlur} />
         <ToggleControl label="Enable Animations" checked={enableAnimations} onChange={setEnableAnimations} />
+      </div>
+
+      {/* ── Hosted LLM ── */}
+      <SectionHeader icon={Zap} title="Hosted LLM" />
+      <div className="flex flex-col gap-3 py-2">
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-gray-400">Base URL</span>
+          <input
+            value={llmBaseUrl}
+            onChange={(e) => setLlmBaseUrl(e.target.value)}
+            placeholder="https://your-llm-endpoint.ngrok-free.app"
+            className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-200
+                       placeholder-gray-500 outline-none transition focus:border-purple-400/50"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-gray-400">Model</span>
+          <input
+            value={llmModel}
+            onChange={(e) => setLlmModel(e.target.value)}
+            placeholder="qwen3:4b-thinking-2507-q4_K_M"
+            className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-200
+                       placeholder-gray-500 outline-none transition focus:border-purple-400/50"
+          />
+        </label>
       </div>
 
       {/* ── Advanced ── */}

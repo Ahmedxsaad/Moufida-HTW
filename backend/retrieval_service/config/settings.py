@@ -11,18 +11,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BASE_DIR / "config"
 WATCHED_DIRS_FILE = CONFIG_DIR / "watched_dirs.json"
 
-# ── Qdrant (custom fork on 6333) ──────────────────────────────────────
-QDRANT_HOST = os.getenv("QDRANT_HOST", "http://localhost")
-QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
+# ── Qdrant ─────────────────────────────────────────────────────────────
+QDRANT_HOST = os.getenv("QDRANT_HOST", "https://xqdrant.moetezfradi.me")
+QDRANT_PORT = int(os.getenv("QDRANT_PORT", "443"))
 QDRANT_URL = f"{QDRANT_HOST}:{QDRANT_PORT}"
 QDRANT_COLLECTION = os.getenv("QDRANT_COLLECTION", "multimodal_knowledge")
 
 # ── MongoDB ───────────────────────────────────────────────────────────
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://127.0.0.1:27017")
 MONGO_DB = os.getenv("MONGO_DB", "copp")
 MONGO_METADATA_COL = "file_metadata"
 MONGO_GRAPH_COL = "similarity_graph"
 MONGO_TIMELINE_COL = "timeline_events"
+MONGO_CHAT_COL = "chat_conversations"
 
 # ── Models (all local) ───────────────────────────────────────────────
 CLIP_MODEL_NAME = "openai/clip-vit-base-patch32"      # 512-dim

@@ -1,6 +1,17 @@
-import type { MemoryNode, GraphEdge, IndexedFile, BackendStatus, SearchResult } from "./types";
+import type {
+  MemoryNode,
+  GraphEdge,
+  IndexedFile,
+  BackendStatus,
+  SearchResult,
+  CopilotMessage,
+  ChatConversation,
+  ChatConversationSummary,
+} from "./types";
 
 const API = "http://127.0.0.1:8100/api";
+const DEFAULT_LLM_BASE_URL = process.env.NEXT_PUBLIC_LLM_BASE_URL || "https://a34b-196-179-209-90.ngrok-free.app";
+const DEFAULT_LLM_MODEL = process.env.NEXT_PUBLIC_LLM_MODEL || "qwen3:4b-thinking-2507-q4_K_M";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API}${path}`, {
@@ -100,6 +111,261 @@ export async function sendCopilotMessage(
         arguments: { query: lastUserMsg.content, limit: 5, with_explanation: true },
       }),
     });
+  }
+}
+
+export async function fetchConversation(
+  conversationId: string,
+  limit = 200,
+): Promise<ChatConversation> {
+  return request(`/chat/conversations/${encodeURIComponent(conversationId)}?limit=${limit}`);
+}
+
+export async function appendConversationMessage(
+  conversationId: string,
+  message: CopilotMessage,
+  title = "Copilot",
+): Promise<void> {
+  await request(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {
+    method: "POST",
+    body: JSON.stringify({ message, title }),
+  });
+}
+
+export async function clearConversation(conversationId: string): Promise<void> {
+  await request(`/chat/conversations/${encodeURIComponent(conversationId)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function listConversations(limit = 50): Promise<ChatConversationSummary[]> {
+  const data = await request<{ conversations: ChatConversationSummary[] }>(`/chat/conversations?limit=${limit}`);
+  return data.conversations || [];
+}
+
+export async function createConversation(conversationId: string, title = "Copilot"): Promise<void> {
+  await request(`/chat/conversations/${encodeURIComponent(conversationId)}`, {
+    method: "POST",
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function renameConversation(conversationId: string, title: string): Promise<void> {
+  await request(`/chat/conversations/${encodeURIComponent(conversationId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+}
+
+// ─── Hosted LLM (ngrok) ─────────────────────────────────────
+
+interface HostedLLMGenerateResponse {
+  response?: string;
+  text?: string;
+  output?: string;
+}
+
+interface HostedLLMStreamChunk {
+  response?: string;
+  text?: string;
+  output?: string;
+  thinking?: string;
+  done?: boolean;
+}
+
+function extractJsonObjectsFromBuffer(buffer: string): { objects: HostedLLMStreamChunk[]; rest: string } {
+  const objects: HostedLLMStreamChunk[] = [];
+  let start = -1;
+  let depth = 0;
+  let inString = false;
+  let escaping = false;
+  let lastConsumed = -1;
+
+  for (let index = 0; index < buffer.length; index++) {
+    const char = buffer[index];
+
+    if (inString) {
+      if (escaping) {
+        escaping = false;
+      } else if (char === "\\") {
+        escaping = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (char === '"') {
+      inString = true;
+      continue;
+    }
+
+    if (char === "{") {
+      if (depth === 0) {
+        start = index;
+      }
+      depth += 1;
+    } else if (char === "}") {
+      if (depth > 0) {
+        depth -= 1;
+        if (depth === 0 && start >= 0) {
+          const raw = buffer.slice(start, index + 1);
+          try {
+            objects.push(JSON.parse(raw) as HostedLLMStreamChunk);
+            lastConsumed = index;
+          } catch {
+            // ignore malformed frame and continue scanning
+          }
+          start = -1;
+        }
+      }
+    }
+  }
+
+  const rest = lastConsumed >= 0 ? buffer.slice(lastConsumed + 1) : buffer;
+  return { objects, rest };
+}
+
+export async function generateWithHostedLLM(
+  prompt: string,
+  options?: { model?: string; baseUrl?: string; timeoutMs?: number }
+): Promise<string> {
+  const timeoutMs = options?.timeoutMs ?? 30000;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const baseUrl = (options?.baseUrl || DEFAULT_LLM_BASE_URL).replace(/\/$/, "");
+  const model = options?.model || DEFAULT_LLM_MODEL;
+
+  try {
+    const res = await fetch(`${baseUrl}/api/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "true",
+      },
+      body: JSON.stringify({
+        model,
+        prompt,
+        stream: false,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      throw new Error(`LLM ${res.status}: ${res.statusText}`);
+    }
+
+    const data = (await res.json()) as HostedLLMGenerateResponse;
+    const text = (data.response || data.text || data.output || "").trim();
+
+    if (!text) {
+      throw new Error("LLM returned empty response");
+    }
+
+    return text;
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("LLM request timed out");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export async function streamWithHostedLLM(
+  prompt: string,
+  options: {
+    onToken: (token: string) => void;
+    model?: string;
+    baseUrl?: string;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+  }
+): Promise<void> {
+  const timeoutMs = options.timeoutMs ?? 30000;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const effectiveSignal = options.signal
+    ? AbortSignal.any([options.signal, controller.signal])
+    : controller.signal;
+  const baseUrl = (options.baseUrl || DEFAULT_LLM_BASE_URL).replace(/\/$/, "");
+  const model = options.model || DEFAULT_LLM_MODEL;
+  let emittedResponseTokens = 0;
+
+  try {
+    const res = await fetch(`${baseUrl}/api/generate`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "true",
+      },
+      body: JSON.stringify({
+        model,
+        prompt,
+        stream: true,
+      }),
+      signal: effectiveSignal,
+    });
+
+    if (!res.ok) {
+      throw new Error(`LLM ${res.status}: ${res.statusText}`);
+    }
+
+    if (!res.body) {
+      throw new Error("LLM stream unavailable");
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const parsed = extractJsonObjectsFromBuffer(buffer);
+      buffer = parsed.rest;
+
+      for (const chunk of parsed.objects) {
+        const token = (chunk.response || chunk.text || chunk.output || "").trim();
+        if (token) {
+          emittedResponseTokens += 1;
+          options.onToken(token);
+        }
+      }
+    }
+
+    if (buffer.trim()) {
+      const parsedTail = extractJsonObjectsFromBuffer(buffer);
+      for (const chunk of parsedTail.objects) {
+        const token = (chunk.response || chunk.text || chunk.output || "").trim();
+        if (token) {
+          emittedResponseTokens += 1;
+          options.onToken(token);
+        }
+      }
+    }
+
+    if (emittedResponseTokens === 0) {
+      const fallback = await generateWithHostedLLM(prompt, {
+        model,
+        baseUrl,
+        timeoutMs,
+      });
+      if (!fallback.trim()) {
+        throw new Error("LLM stream returned no response content");
+      }
+      options.onToken(fallback);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("LLM stream timed out");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

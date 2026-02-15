@@ -4,10 +4,23 @@
 // ============================================================
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Trash2, MessageSquare, Sparkles, Copy, Check } from "lucide-react";
-import { useCopilotStore, useBackendStore } from "@/lib/store";
-import { searchByText, fetchContext } from "@/lib/api";
-import type { CopilotMessage } from "@/lib/types";
+import { Send, Square, Trash2, MessageSquare, Sparkles, Copy, Check, Plus } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { useCopilotStore, useBackendStore, useUISettingsStore } from "@/lib/store";
+import {
+  searchByText,
+  fetchContext,
+  streamWithHostedLLM,
+  generateWithHostedLLM,
+  fetchConversation,
+  appendConversationMessage,
+  clearConversation,
+  listConversations,
+  createConversation,
+  renameConversation,
+} from "@/lib/api";
+import type { CopilotMessage, SearchResult, ChatConversationSummary } from "@/lib/types";
 
 const STARTER_PROMPTS = [
   "Search my indexed files",
@@ -20,13 +33,230 @@ function uid(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 }
 
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Timeout")), timeoutMs);
+    promise
+      .then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      })
+      .catch((error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+  });
+}
+
+function buildRagPrompt(userQuery: string, results: SearchResult[]): string {
+  if (!results.length) return userQuery;
+
+  const context = results
+    .slice(0, 5)
+    .map((result, index) => {
+      const payload = result.payload || {};
+      const filePath = String(payload.file_path || "Unknown");
+      const fileType = String(payload.file_type || "unknown");
+      const summary = String(payload.summary || "No summary").trim();
+      const preview = String(payload.content_preview || "").trim();
+      const score = (result.score * 100).toFixed(1);
+
+      return [
+        `Source ${index + 1}`,
+        `- File: ${filePath}`,
+        `- Type: ${fileType}`,
+        `- Similarity: ${score}%`,
+        `- Summary: ${summary}`,
+        preview ? `- Preview: ${preview}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+    })
+    .join("\n\n");
+
+  return [
+    "You are COPP assistant in a local-first AI file workspace.",
+    "Answer using the retrieved file context below when relevant.",
+    "If context is insufficient, say what is missing.",
+    "When using context, mention source file names in your answer.",
+    "",
+    "Retrieved Context:",
+    context,
+    "",
+    `User Question: ${userQuery}`,
+  ].join("\n");
+}
+
+function normalizeText(value: string): string[] {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((token) => token.length > 1);
+}
+
+function rankRelevantResults(results: SearchResult[], userQuery: string): SearchResult[] {
+  const queryTokens = new Set(normalizeText(userQuery));
+  const totalQueryTokens = Math.max(queryTokens.size, 1);
+
+  const scored = results
+    .map((result) => {
+      const payload = result.payload || {};
+      const filePath = String(payload.file_path || "");
+      const fileName = filePath.split("/").pop() || "";
+      const summary = String(payload.summary || "");
+      const preview = String(payload.content_preview || "");
+      const corpusTokens = new Set(normalizeText(`${fileName} ${summary} ${preview}`));
+
+      let overlapCount = 0;
+      queryTokens.forEach((token) => {
+        if (corpusTokens.has(token)) overlapCount += 1;
+      });
+
+      const lexicalScore = overlapCount / totalQueryTokens;
+      const vectorScore = Math.max(0, Math.min(1, result.score || 0));
+      const blendedScore = vectorScore * 0.7 + lexicalScore * 0.3;
+
+      return {
+        result,
+        lexicalScore,
+        blendedScore,
+      };
+    })
+    .sort((a, b) => b.blendedScore - a.blendedScore);
+
+  const filtered = scored.filter(({ lexicalScore, blendedScore }) => {
+    if (queryTokens.size <= 2) {
+      return blendedScore >= 0.42;
+    }
+    return blendedScore >= 0.35 || lexicalScore >= 0.3;
+  });
+
+  return filtered.map((entry) => entry.result).slice(0, 5);
+}
+
+function buildSearchFallbackReply(query: string, rankedResults: SearchResult[]): string {
+  if (!rankedResults.length) {
+    return [
+      `I couldn't find strongly relevant files for "${query}".`,
+      "Try adding one or two extra keywords so I can target better matches.",
+    ].join("\n\n");
+  }
+
+  let reply = `🔍 **Most Relevant Results for "${query}"**\n\n`;
+  rankedResults.forEach((result, index) => {
+    const payload = result.payload || {};
+    const filePath = String(payload.file_path || "Unknown");
+    const summary = String(payload.summary || "No summary").slice(0, 170);
+    const score = (result.score * 100).toFixed(1);
+    reply += `**${index + 1}.** \`${filePath.split("/").pop()}\`\n`;
+    reply += `   Similarity: ${score}% — ${summary}\n\n`;
+  });
+  return reply;
+}
+
 export default function CopilotPanel() {
-  const { messages, streamingContent, isStreaming, addMessage, clearChat } = useCopilotStore();
+  const {
+    messages,
+    streamingContent,
+    isStreaming,
+    setMessages,
+    addMessage,
+    clearChat,
+    appendToken,
+    startStreaming,
+    finishStreaming,
+    cancelStreaming,
+  } = useCopilotStore();
   const connected = useBackendStore((s) => s.connected);
+  const { llmBaseUrl, llmModel } = useUISettingsStore();
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<ChatConversationSummary[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState("overlay-default");
+  const [conversationTitle, setConversationTitle] = useState("COPP Overlay");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const streamAbortRef = useRef<AbortController | null>(null);
+  const userCancelledRef = useRef(false);
+  const bootstrapDoneRef = useRef(false);
+
+  const refreshConversations = useCallback(async () => {
+    const list = await listConversations(100);
+    setConversations(list);
+    return list;
+  }, []);
+
+  const createNewConversation = useCallback(async () => {
+    const newId = `conv-${Date.now().toString(36)}`;
+    await createConversation(newId, "New Chat");
+    await refreshConversations();
+    setActiveConversationId(newId);
+    setConversationTitle("New Chat");
+    setMessages([]);
+  }, [refreshConversations, setMessages]);
+
+  const persistMessage = useCallback(
+    async (message: CopilotMessage) => {
+      try {
+        await appendConversationMessage(activeConversationId, message, conversationTitle || "COPP Overlay");
+      } catch {
+        // keep UI responsive even if persistence temporarily fails
+      }
+    },
+    [activeConversationId, conversationTitle],
+  );
+
+  useEffect(() => {
+    if (bootstrapDoneRef.current) return;
+    bootstrapDoneRef.current = true;
+
+    let mounted = true;
+    refreshConversations()
+      .then(async (existing) => {
+        if (!mounted) return;
+
+        let nextConversationId = activeConversationId;
+        if (!existing.length) {
+          await createConversation("overlay-default", "COPP Overlay");
+          const seeded = await refreshConversations();
+          nextConversationId = seeded[0]?.conversation_id || "overlay-default";
+        } else if (!existing.some((item) => item.conversation_id === activeConversationId)) {
+          nextConversationId = existing[0]?.conversation_id || "overlay-default";
+        }
+
+        setActiveConversationId(nextConversationId);
+        const conversation = await fetchConversation(nextConversationId, 300);
+        if (!mounted) return;
+        setMessages(conversation.messages || []);
+        setConversationTitle(conversation.title || "COPP Overlay");
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setMessages([]);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [activeConversationId, refreshConversations, setMessages]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchConversation(activeConversationId, 300)
+      .then((conversation) => {
+        if (!mounted) return;
+        setMessages(conversation.messages || []);
+        setConversationTitle(conversation.title || "COPP Overlay");
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setMessages([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [activeConversationId, setMessages]);
 
   // Auto-scroll
   useEffect(() => {
@@ -43,40 +273,131 @@ export default function CopilotPanel() {
         timestamp: Date.now(),
       };
       addMessage(userMsg);
+      await persistMessage(userMsg);
       setInput("");
       setIsTyping(true);
 
+      let ragResults: SearchResult[] = [];
+
       try {
-        // Search backend for relevant results
-        const results = await searchByText(text.trim(), 5, true);
-        let reply = "";
+        ragResults = await withTimeout(searchByText(text.trim(), 5, true), 4500);
+      } catch {
+        ragResults = [];
+      }
 
-        if (results && results.length > 0) {
-          reply = `🔍 **Search Results for "${text.trim()}"**\n\n`;
-          results.forEach((r, i) => {
-            const payload = r.payload || {};
-            const filePath = String(payload.file_path || "Unknown");
-            const summary = String(payload.summary || "No summary").slice(0, 150);
-            const score = (r.score * 100).toFixed(1);
-            reply += `**${i + 1}.** \`${filePath.split("/").pop()}\`\n`;
-            reply += `   Score: ${score}% — ${summary}\n\n`;
+      const relevantResults = rankRelevantResults(ragResults, text.trim());
+
+      const llmPrompt = buildRagPrompt(text.trim(), relevantResults);
+      userCancelledRef.current = false;
+
+      try {
+        try {
+          const abortController = new AbortController();
+          streamAbortRef.current = abortController;
+          startStreaming();
+          await streamWithHostedLLM(llmPrompt, {
+            baseUrl: llmBaseUrl,
+            model: llmModel,
+            onToken: appendToken,
+            timeoutMs: 60000,
+            signal: abortController.signal,
           });
-        } else {
-          // Fallback: check backend context
-          const ctx = await fetchContext().catch(() => null);
-          reply = ctx
-            ? `ℹ️ ${ctx.summary}\n\nNo results found for "${text.trim()}". Try ingesting files first using the Agents panel.`
-            : `⚠️ Backend unreachable. Make sure the retrieval service is running on port 8100.`;
-        }
+          streamAbortRef.current = null;
+          if (userCancelledRef.current) {
+            userCancelledRef.current = false;
+            return;
+          }
+          const finalContent = useCopilotStore.getState().streamingContent;
+          finishStreaming();
+          if (finalContent.trim()) {
+            await persistMessage({
+              id: uid(),
+              role: "assistant",
+              content: finalContent,
+              timestamp: Date.now(),
+            });
+          }
+        } catch {
+          streamAbortRef.current = null;
+          if (userCancelledRef.current) {
+            userCancelledRef.current = false;
+            return;
+          }
 
+          try {
+            const nonStreamReply = await generateWithHostedLLM(llmPrompt, {
+              baseUrl: llmBaseUrl,
+              model: llmModel,
+              timeoutMs: 60000,
+            });
+
+            if (nonStreamReply.trim()) {
+              cancelStreaming();
+              const assistantMsg: CopilotMessage = {
+                id: uid(),
+                role: "assistant",
+                content: nonStreamReply,
+                timestamp: Date.now(),
+              };
+              addMessage(assistantMsg);
+              await persistMessage(assistantMsg);
+              return;
+            }
+          } catch {
+            // proceed to retrieval fallback
+          }
+
+          cancelStreaming();
+          let reply = "";
+
+          let results: SearchResult[] = [];
+          if (relevantResults.length) {
+            results = relevantResults;
+          } else {
+            try {
+              const retry = await withTimeout(searchByText(text.trim(), 5, true), 4500);
+              results = rankRelevantResults(retry, text.trim());
+            } catch {
+              results = [];
+            }
+          }
+
+          if (results && results.length > 0) {
+            reply = buildSearchFallbackReply(text.trim(), results);
+          } else {
+            let ctx: { nodes: unknown[]; summary: string } | null = null;
+            try {
+              ctx = await fetchContext();
+            } catch {
+              ctx = null;
+            }
+            reply = ctx
+              ? `ℹ️ ${ctx.summary}\n\nNo results found for "${text.trim()}". Try ingesting files first using the Agents panel.`
+              : "⚠️ Both hosted LLM and retrieval backend are unreachable.";
+          }
+
+          addMessage({
+            id: uid(),
+            role: "assistant",
+            content: reply,
+            timestamp: Date.now(),
+          });
+          await persistMessage({
+            id: uid(),
+            role: "assistant",
+            content: reply,
+            timestamp: Date.now(),
+          });
+        }
+      } catch {
+        cancelStreaming();
         addMessage({
           id: uid(),
           role: "assistant",
-          content: reply,
+          content: "⚠️ Failed to reach the backend. Make sure the retrieval service is running.",
           timestamp: Date.now(),
         });
-      } catch {
-        addMessage({
+        await persistMessage({
           id: uid(),
           role: "assistant",
           content: "⚠️ Failed to reach the backend. Make sure the retrieval service is running.",
@@ -86,7 +407,16 @@ export default function CopilotPanel() {
         setIsTyping(false);
       }
     },
-    [addMessage],
+    [
+      addMessage,
+      appendToken,
+      cancelStreaming,
+      finishStreaming,
+      llmBaseUrl,
+      llmModel,
+      persistMessage,
+      startStreaming,
+    ],
   );
 
   const copyMessage = useCallback((msg: CopilotMessage) => {
@@ -94,6 +424,35 @@ export default function CopilotPanel() {
     setCopiedId(msg.id || null);
     setTimeout(() => setCopiedId(null), 2000);
   }, []);
+
+  const stopStreaming = useCallback(() => {
+    userCancelledRef.current = true;
+    streamAbortRef.current?.abort();
+    streamAbortRef.current = null;
+    cancelStreaming();
+    setIsTyping(false);
+  }, [cancelStreaming]);
+
+  const handleClearChat = useCallback(async () => {
+    clearChat();
+    try {
+      await clearConversation(activeConversationId);
+      await refreshConversations();
+    } catch {
+      // keep local clear behavior even if backend is temporarily unreachable
+    }
+  }, [activeConversationId, clearChat, refreshConversations]);
+
+  const handleRenameConversation = useCallback(async () => {
+    const title = conversationTitle.trim();
+    if (!title) return;
+    try {
+      await renameConversation(activeConversationId, title);
+      await refreshConversations();
+    } catch {
+      // ignore temporary rename errors to keep typing smooth
+    }
+  }, [activeConversationId, conversationTitle, refreshConversations]);
 
   return (
     <div className="flex h-full flex-col bg-gradient-to-b from-transparent to-purple-950/5">
@@ -106,12 +465,31 @@ export default function CopilotPanel() {
           AI Copilot
         </h2>
         <div className="flex items-center gap-3">
+          <select
+            value={activeConversationId}
+            onChange={(e) => setActiveConversationId(e.target.value)}
+            className="max-w-[9rem] rounded-lg border border-purple-400/20 bg-white/[0.05] px-2 py-1 text-xs text-gray-200 outline-none"
+            style={{ colorScheme: "dark" }}
+          >
+            {conversations.map((conversation) => (
+              <option key={conversation.conversation_id} value={conversation.conversation_id}>
+                {conversation.title || conversation.conversation_id}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={createNewConversation}
+            className="rounded-xl p-2 text-gray-300 transition-all duration-200 hover:bg-purple-500/10 hover:text-purple-300 border border-transparent hover:border-purple-400/20 cursor-pointer"
+            aria-label="New conversation"
+          >
+            <Plus size={14} />
+          </button>
           {!connected && (
             <span className="px-2 py-1 rounded-lg bg-red-500/10 border border-red-400/20 text-[10px] text-red-400 font-medium">offline</span>
           )}
           {messages.length > 0 && (
             <button
-              onClick={clearChat}
+              onClick={handleClearChat}
               className="rounded-xl p-2 text-gray-400 transition-all duration-200 hover:bg-red-500/10 hover:text-red-400 border border-transparent hover:border-red-400/20 cursor-pointer"
               aria-label="Clear chat"
             >
@@ -123,6 +501,16 @@ export default function CopilotPanel() {
 
       {/* Messages */}
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto pr-2 py-4 scrollbar-thin">
+        <div className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
+          <input
+            value={conversationTitle}
+            onChange={(e) => setConversationTitle(e.target.value)}
+            onBlur={handleRenameConversation}
+            className="w-full bg-transparent text-xs text-gray-300 outline-none"
+            placeholder="Conversation title"
+          />
+        </div>
+
         {messages.length === 0 && !isTyping && (
           <div className="flex flex-col items-center gap-6 py-12 text-center">
             <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-400/20">
@@ -161,7 +549,11 @@ export default function CopilotPanel() {
                       : "border border-white/10 bg-gradient-to-br from-white/[0.08] to-white/[0.04] text-gray-100 backdrop-blur-sm"
                   }`}
             >
-              <span className="whitespace-pre-wrap">{msg.content}</span>
+              <div className="max-w-none break-words text-sm leading-relaxed [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-black/40 [&_pre]:p-2 [&_code]:rounded [&_code]:bg-black/30 [&_code]:px-1 [&_code]:py-0.5 [&_a]:text-purple-300 [&_a]:underline">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {msg.content}
+                </ReactMarkdown>
+              </div>
               {msg.role === "assistant" && (
                 <button
                   onClick={() => copyMessage(msg)}
@@ -224,16 +616,28 @@ export default function CopilotPanel() {
                        placeholder-gray-500 outline-none transition-all duration-200 focus:border-purple-400/50 focus:bg-white/[0.08]
                        backdrop-blur-sm shadow-inner"
           />
-          <button
-            type="submit"
-            disabled={!input.trim() || isTyping}
-            className="rounded-xl border border-purple-500/40 bg-gradient-to-br from-purple-500 to-purple-600 p-3 text-white 
-                       transition-all duration-200 hover:from-purple-600 hover:to-purple-700 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/25
-                       disabled:opacity-30 disabled:hover:scale-100 cursor-pointer"
-            aria-label="Send message"
-          >
-            <Send size={18} />
-          </button>
+          {isStreaming ? (
+            <button
+              type="button"
+              onClick={stopStreaming}
+              className="rounded-xl border border-red-500/50 bg-red-500/20 p-3 text-red-300
+                         transition-all duration-200 hover:bg-red-500/30 hover:scale-105 cursor-pointer"
+              aria-label="Stop streaming"
+            >
+              <Square size={18} />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!input.trim() || isTyping}
+              className="rounded-xl border border-purple-500/40 bg-gradient-to-br from-purple-500 to-purple-600 p-3 text-white
+                         transition-all duration-200 hover:from-purple-600 hover:to-purple-700 hover:scale-105 hover:shadow-lg hover:shadow-purple-500/25
+                         disabled:opacity-30 disabled:hover:scale-100 cursor-pointer"
+              aria-label="Send message"
+            >
+              <Send size={18} />
+            </button>
+          )}
         </div>
       </form>
     </div>

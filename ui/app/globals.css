@@ -325,23 +325,6 @@
     }
   }
 
-/* ── Range input (slider) green track ── */
-input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.1);
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  height: 14px;
-  width: 14px;
-  border-radius: 50%;
-  background: #76b900;
-margin-top: -5px;
-  cursor: pointer;
-  box-shadow: 0 0 6px rgba(118, 185, 0, 0.5);
-}
-
   .fade-in {
     animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }

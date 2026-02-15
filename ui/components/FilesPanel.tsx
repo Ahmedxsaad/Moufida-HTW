@@ -28,7 +28,6 @@ import {
 import { useBackendStore, useGraphStore } from "@/lib/store";
 import { fetchFiles, ingestDirectory, ingestUrl, addWatchedDir, fetchWatchedDirs, fetchFileDetail } from "@/lib/api";
 import type { IndexedFile } from "@/lib/types";
-import FilePreview from "@/components/FilePreview";
 
 type ViewMode = "grid" | "list";
 type SortKey = "name" | "type" | "size";
@@ -101,17 +100,10 @@ export default function FilesPanel() {
     }
   }, []);
 
-  // Load files and watched dirs on mount + poll for new files
+  // Load files and watched dirs on mount
   useEffect(() => {
     fetchFiles().then(setFiles).catch(() => {});
     fetchWatchedDirs().then(setWatchedDirs).catch(() => {});
-
-    // Poll every 10s for new files (catches watcher auto-ingestions)
-    const interval = setInterval(() => {
-      fetchFiles().then(setFiles).catch(() => {});
-    }, 10_000);
-
-    return () => clearInterval(interval);
   }, [setFiles, setWatchedDirs]);
 
   // Filter + sort
@@ -277,15 +269,16 @@ export default function FilesPanel() {
           </div>
         )}
 
-        {/* File preview (images, PDFs, audio, video, text) */}
-        {!isLoadingDetail && (
-          <div className="flex-1 min-h-0 overflow-hidden">
-            <FilePreview
-              filePath={selectedFile.path}
-              fileType={selectedFile.file_type}
-              contentText={contentText || undefined}
-              maxHeight={400}
-            />
+        {/* Content preview */}
+        {!isLoadingDetail && contentText && (
+          <div className="flex-1 min-h-0 rounded-xl border border-white/10 bg-black/40 flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-white/10">
+              <div className="text-[10px] text-gray-500 uppercase tracking-wider">Content</div>
+              <span className="text-[10px] text-gray-600">{contentText.length.toLocaleString()} chars</span>
+            </div>
+            <pre className="flex-1 overflow-y-auto p-4 text-xs text-gray-300 leading-relaxed whitespace-pre-wrap font-mono scrollbar-thin">
+              {contentText}
+            </pre>
           </div>
         )}
 

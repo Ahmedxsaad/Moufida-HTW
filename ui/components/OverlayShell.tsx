@@ -37,17 +37,17 @@ const PANEL_SIDE: Record<string, "left" | "right" | "center"> = {
   digest: "right",
 };
 
+const PANEL_ORDER: PanelId[] = ["agents", "copilot", "files", "graph", "digest", "settings"];
+
 export default function OverlayShell() {
   const { activePanel, setActivePanel, hideAllPanels } = useUIStore();
+  const { overlayOpacity, animSpeed, enableBlur, enableAnimations } = useUISettingsStore();
   const { enableCursor, disableCursor } = useClickThrough();
   const hideOverlay = useHideOverlay();
-  const { overlayOpacity, enableBlur, enableAnimations, animSpeed } = useUISettingsStore();
 
-  // Connect WebSocket + poll backend status on mount
   useEffect(() => {
     connectWebSocket();
 
-    // Poll backend status
     const pollStatus = async () => {
       try {
         const status = await fetchStatus();
@@ -62,7 +62,6 @@ export default function OverlayShell() {
     pollStatus();
     const interval = setInterval(pollStatus, 10000);
 
-    // Load file list
     fetchFiles()
       .then((files) => useBackendStore.getState().setFiles(files))
       .catch(() => {});
@@ -73,9 +72,6 @@ export default function OverlayShell() {
     };
   }, []);
 
-  const PANEL_ORDER: PanelId[] = ["agents", "copilot", "files", "graph", "digest", "settings"];
-
-  // Escape hides active panel; Shift+Tab cycles panels
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -101,7 +97,6 @@ export default function OverlayShell() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
-  // Click on void → hide overlay entirely
   const handleVoidClick = useCallback(
     (e: React.MouseEvent) => {
       if (e.target === e.currentTarget) {
@@ -123,7 +118,6 @@ export default function OverlayShell() {
       onMouseEnter={enableCursor}
       onMouseLeave={disableCursor}
     >
-      {/* Gradient accents — only visible when a panel is open */}
       {activePanel && (
         <div className="pointer-events-none fixed inset-0" style={{ opacity: overlayOpacity / 100 }}>
           <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-[#76b900]/10 blur-[120px]" />
@@ -131,73 +125,114 @@ export default function OverlayShell() {
         </div>
       )}
 
-      {/* Center content when no panel is open */}
       {!activePanel && (
         <main className="relative flex h-screen w-screen items-center justify-center pointer-events-none">
-          <div className="flex flex-col items-center gap-4 text-center">
-            <div className="relative">
-              <h1 className="text-5xl font-bold tracking-tight text-white">
-                <span className="text-[#76b900] text-9xl">Memento</span>
+          <div className="absolute inset-0 opacity-20">
+            <div
+              className="h-full w-full"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(139,92,246,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(139,92,246,0.02) 1px, transparent 1px)",
+                backgroundSize: "60px 60px",
+              }}
+            />
+          </div>
 
-              </h1>
-              <div className="absolute -inset-4 -z-10 rounded-full bg-[#76b900]/5 blur-2xl" />
+          <div className="absolute top-1/4 left-1/4 w-[28rem] h-[28rem] rounded-full bg-purple-600/[0.08] blur-[120px] glow-pulse pointer-events-none" />
+          <div
+            className="absolute bottom-1/3 right-1/4 w-96 h-96 rounded-full bg-violet-500/[0.06] blur-[100px] glow-pulse pointer-events-none"
+            style={{ animationDelay: "1s" }}
+          />
+
+          <div className="flex flex-col items-center gap-7 text-center relative z-10">
+            <div className="badge float-animation">
+              <div className="w-2 h-2 rounded-full bg-purple-400 animate-pulse" />
+              AI Desktop Overlay
             </div>
-            <p className="max-w-md text-sm text-gray-500">
-              Press <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-gray-300">Esc</kbd>{" "}
-              to hide &#x2022; <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-gray-300">Shift+Tab</kbd>{" "}
+
+            <div className="relative">
+              <h1
+                className="text-8xl md:text-9xl font-bold tracking-tight"
+                style={{
+                  background: "linear-gradient(135deg, #ffffff 0%, #f3e8ff 25%, #e9d5ff 50%, #d8b4fe 75%, #c084fc 100%)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  backgroundClip: "text",
+                  filter: "drop-shadow(0 0 60px rgba(168, 85, 247, 0.6))",
+                  letterSpacing: "-0.04em",
+                }}
+              >
+                COPP
+              </h1>
+              <div
+                className="absolute inset-0 -z-10 blur-2xl opacity-60"
+                style={{
+                  background: "radial-gradient(circle, rgba(139,92,246,0.4) 0%, transparent 70%)",
+                }}
+              />
+            </div>
+
+            <p className="max-w-2xl text-sm leading-relaxed text-gray-300 font-medium">
+              Press{" "}
+              <kbd className="px-3 py-1.5 rounded-lg bg-white/[0.08] backdrop-blur-md border border-purple-400/20 font-mono text-xs text-purple-300 shadow-lg">
+                Esc
+              </kbd>{" "}
+              to hide &#x2022;{" "}
+              <kbd className="px-3 py-1.5 rounded-lg bg-white/[0.08] backdrop-blur-md border border-purple-400/20 font-mono text-xs text-purple-300 shadow-lg">
+                Shift+Tab
+              </kbd>{" "}
               to switch panels &#x2022; Select a panel from the dock
             </p>
           </div>
         </main>
       )}
 
-      {/* Dock (interactive) */}
       <div onMouseEnter={enableCursor} onMouseLeave={disableCursor}>
         <Dock />
         <BottomHUD />
       </div>
 
-      {/* Panel */}
       {activePanel && PanelComponent && (
         <div onMouseEnter={enableCursor} onMouseLeave={disableCursor}>
-          {/* Backdrop — click to close */}
           <div
-            className="fixed inset-0 z-[80] transition-opacity"
-            style={{ backgroundColor: `rgba(0, 0, 0, ${(overlayOpacity / 100) * 0.4})` }}
+            className="fixed inset-0 z-[80] transition-all duration-300"
+            style={{
+              background: `rgba(8, 9, 13, ${(overlayOpacity / 100) * 0.18})`,
+              backdropFilter: enableBlur ? "blur(2px)" : "none",
+              WebkitBackdropFilter: enableBlur ? "blur(2px)" : "none",
+              transitionDuration: `${animSpeed}ms`,
+            }}
             onClick={() => setActivePanel(null)}
             aria-hidden
           />
 
-          {/* Panel card */}
           <aside
-            className={`${enableAnimations ? 'panel-enter' : ''} fixed z-[90] flex flex-col
+            className={`${enableAnimations ? "panel-enter" : ""} fixed z-[90] flex flex-col
               ${side === "left" ? "left-4" : side === "center" ? "left-4 right-4" : "right-4"}
               top-20 bottom-14
               ${side === "center" ? "w-auto" : "w-full max-w-md"}
-              rounded-2xl border border-white/10
-              shadow-[0_0_40px_rgba(118,185,0,0.08)]
+              terminal-panel rounded-2xl
+              shadow-[0_32px_72px_rgba(0,0,0,0.5),0_0_0_1px_rgba(139,92,246,0.1)_inset]
               overflow-hidden`}
-            style={{
-              backgroundColor: 'rgba(10, 10, 10, 0.92)',
-              opacity: overlayOpacity / 100,
-              backdropFilter: enableBlur ? 'blur(24px)' : 'none',
-              WebkitBackdropFilter: enableBlur ? 'blur(24px)' : 'none',
-              animationDuration: enableAnimations ? `${animSpeed}ms` : '0ms',
-            }}
             role="dialog"
             aria-label={`${activePanel} panel`}
+            style={{
+              background: `rgba(8, 9, 13, ${Math.max(0.08, overlayOpacity / 100)})`,
+              backdropFilter: enableBlur ? "blur(16px)" : "none",
+              WebkitBackdropFilter: enableBlur ? "blur(16px)" : "none",
+              transitionDuration: `${animSpeed}ms`,
+            }}
           >
-            {/* Close button */}
             <button
               onClick={() => setActivePanel(null)}
-              className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-gray-500 transition
-                         hover:bg-white/10 hover:text-white cursor-pointer"
+              className="absolute right-3 top-3 z-10 rounded-xl p-2 text-gray-400 transition-all duration-200
+                         hover:bg-purple-500/10 hover:text-purple-300 hover:backdrop-blur-sm cursor-pointer
+                         border border-transparent hover:border-purple-500/20"
               aria-label="Close panel"
             >
               <X size={16} />
             </button>
 
-            {/* Panel content */}
             <div className="flex-1 overflow-y-auto p-5 pt-4 scrollbar-thin">
               <PanelComponent />
             </div>

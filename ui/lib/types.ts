@@ -31,6 +31,27 @@ export interface CopilotMessage {
   timestamp?: number;
 }
 
+export interface ChatConversation {
+  conversation_id: string;
+  title: string;
+  created_at: string | null;
+  updated_at: string | null;
+  messages: CopilotMessage[];
+}
+
+export interface ChatConversationSummary {
+  conversation_id: string;
+  title: string;
+  created_at: string | null;
+  updated_at: string | null;
+  message_count: number;
+  last_message: {
+    role: string;
+    content: string;
+    timestamp: number;
+  } | null;
+}
+
 // ─── Agent Types ─────────────────────────────────────────────
 
 export type AgentState = "idle" | "indexing" | "thinking" | "running" | "error" | "completed";

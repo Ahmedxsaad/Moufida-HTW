@@ -67,6 +67,7 @@ export default function FilePreview({
   useEffect(() => {
     if (!filePath || !BLOB_TYPES.has(fileType)) return;
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setError(null);
 
@@ -91,9 +92,14 @@ export default function FilePreview({
   // Loading state
   if (loading) {
     return (
-      <div className="flex items-center justify-center rounded-lg bg-black/30 border border-white/10 p-6"
-        style={{ minHeight: compact ? 80 : 120 }}>
-        <Loader2 size={compact ? 16 : 24} className="animate-spin text-[#76b900]" />
+      <div
+        className="flex items-center justify-center rounded-lg bg-black/30 border border-white/10 p-6"
+        style={{ minHeight: compact ? 80 : 120 }}
+      >
+        <Loader2
+          size={compact ? 16 : 24}
+          className="animate-spin text-[#76b900]"
+        />
       </div>
     );
   }
@@ -101,8 +107,10 @@ export default function FilePreview({
   // Error state
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-black/30 border border-red-500/20 p-4 text-center"
-        style={{ minHeight: compact ? 60 : 80 }}>
+      <div
+        className="flex flex-col items-center justify-center gap-2 rounded-lg bg-black/30 border border-red-500/20 p-4 text-center"
+        style={{ minHeight: compact ? 60 : 80 }}
+      >
         <AlertCircle size={compact ? 14 : 18} className="text-red-400" />
         <span className="text-[10px] text-red-400">{error}</span>
       </div>
@@ -112,8 +120,10 @@ export default function FilePreview({
   // ── Image preview ──
   if (fileType === "image" && blobUrl) {
     return (
-      <div className="rounded-lg overflow-hidden bg-black/30 border border-white/10"
-        style={{ maxHeight }}>
+      <div
+        className="rounded-lg overflow-hidden bg-black/30 border border-white/10"
+        style={{ maxHeight }}
+      >
         <img
           src={blobUrl}
           alt={filePath.split("/").pop() || "image"}
@@ -127,8 +137,10 @@ export default function FilePreview({
   // ── PDF preview ──
   if (fileType === "pdf" && blobUrl) {
     return (
-      <div className="rounded-lg overflow-hidden bg-black/30 border border-white/10"
-        style={{ height: compact ? 200 : maxHeight }}>
+      <div
+        className="rounded-lg overflow-hidden bg-black/30 border border-white/10"
+        style={{ height: compact ? 200 : maxHeight }}
+      >
         <iframe
           src={blobUrl}
           title={filePath.split("/").pop() || "PDF"}
@@ -154,8 +166,10 @@ export default function FilePreview({
   // ── Video preview ──
   if (fileType === "video" && blobUrl) {
     return (
-      <div className="rounded-lg overflow-hidden bg-black/30 border border-white/10"
-        style={{ maxHeight }}>
+      <div
+        className="rounded-lg overflow-hidden bg-black/30 border border-white/10"
+        style={{ maxHeight }}
+      >
         <video controls className="w-full" style={{ maxHeight }} src={blobUrl}>
           Your browser does not support video playback.
         </video>
@@ -167,10 +181,14 @@ export default function FilePreview({
   if (contentText) {
     const isCode = fileType === "code" || fileType === "html";
     return (
-      <div className="rounded-lg bg-black/30 border border-white/10 overflow-hidden flex flex-col"
-        style={{ maxHeight }}>
-        <pre className={`flex-1 overflow-y-auto p-3 text-xs leading-relaxed whitespace-pre-wrap scrollbar-thin
-          ${isCode ? "font-mono text-green-300" : "font-mono text-gray-300"}`}>
+      <div
+        className="rounded-lg bg-black/30 border border-white/10 overflow-hidden flex flex-col"
+        style={{ maxHeight }}
+      >
+        <pre
+          className={`flex-1 overflow-y-auto p-3 text-xs leading-relaxed whitespace-pre-wrap scrollbar-thin
+          ${isCode ? "font-mono text-green-300" : "font-mono text-gray-300"}`}
+        >
           {contentText}
         </pre>
       </div>
@@ -180,8 +198,10 @@ export default function FilePreview({
   // ── Fallback — icon + filename ──
   const Icon = TYPE_ICONS[fileType] || TYPE_ICONS.unknown;
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-black/30 border border-white/10 p-6"
-      style={{ minHeight: compact ? 60 : 100 }}>
+    <div
+      className="flex flex-col items-center justify-center gap-2 rounded-lg bg-black/30 border border-white/10 p-6"
+      style={{ minHeight: compact ? 60 : 100 }}
+    >
       <Icon size={compact ? 24 : 36} className="text-gray-500" />
       <span className="text-[10px] text-gray-500 text-center truncate max-w-full">
         {filePath.split("/").pop() || "Unknown file"}

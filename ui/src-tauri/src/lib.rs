@@ -1,5 +1,5 @@
 use tauri::Manager;
-use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// Called from JS to enable/disable click-through on the overlay.
 #[tauri::command]
@@ -13,29 +13,22 @@ fn hide_overlay(window: tauri::Window) {
     let _ = window.hide();
 }
 
+fn toggle_overlay(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("overlay") {
+        if window.is_visible().unwrap_or(false) {
+            let _ = window.hide();
+        } else {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let shortcut = Shortcut::new(Some(Modifiers::CONTROL), Code::Space);
-
     tauri::Builder::default()
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_shortcut(shortcut)
-                .unwrap()
-                .with_handler(move |app, _shortcut, event| {
-                    if event.state() == ShortcutState::Pressed {
-                        if let Some(window) = app.get_webview_window("overlay") {
-                            if window.is_visible().unwrap_or(false) {
-                                // Just hide — no cursor-ignore needed when hidden
-                                let _ = window.hide();
-                            } else {
-                                // Show the overlay
-                                let _ = window.show();
-                                let _ = window.set_focus();
-                            }
-                        }
-                    }
-                })
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![set_ignore_cursor, hide_overlay])
@@ -51,6 +44,34 @@ pub fn run() {
                         .level(log::LevelFilter::Info)
                         .build(),
                 )?;
+            }
+
+            let shortcuts = _app.handle().global_shortcut();
+            let mut registered_any = false;
+
+            let register_shortcut = |shortcut: &str| {
+                match shortcuts.on_shortcut(shortcut, move |app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        toggle_overlay(app);
+                    }
+                }) {
+                    Ok(_) => {
+                        eprintln!("registered global shortcut: {shortcut}");
+                        true
+                    }
+                    Err(err) => {
+                        eprintln!("global shortcut unavailable: {shortcut} ({err})");
+                        false
+                    }
+                }
+            };
+
+            registered_any |= register_shortcut("Ctrl+Space");
+            registered_any |= register_shortcut("Ctrl+Shift+Space");
+            registered_any |= register_shortcut("F8");
+
+            if !registered_any {
+                eprintln!("No overlay global shortcut could be registered");
             }
 
             Ok(())

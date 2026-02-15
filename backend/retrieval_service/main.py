@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from api.routes import router
 from api.ingest import ingest_file
 from config.manager import load_watched_dirs
+from config.settings import QDRANT_URL
 from storage import qdrant, mongo
 from watcher.monitor import DirectoryWatcher
 from weekly_digest_service import ensure_digest_indexes
@@ -80,11 +81,12 @@ async def lifespan(app: FastAPI):
     # Try to connect to Qdrant (don't crash if unavailable)
     try:
         await qdrant.ensure_collection()
-        logger.info("Connected to Qdrant on port 6663.")
+        logger.info("Connected to Qdrant at %s.", QDRANT_URL)
     except Exception as e:
         logger.warning(
-            "Qdrant connection failed (is it running on port 6663?): %s\n"
+            "Qdrant connection failed (configured URL: %s): %s\n"
             "Service will start but ingestion will fail until Qdrant is available.",
+            QDRANT_URL,
             e
         )
 

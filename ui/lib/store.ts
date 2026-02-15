@@ -80,10 +80,12 @@ interface CopilotState {
   messages: CopilotMessage[];
   streamingContent: string;
   isStreaming: boolean;
+  setMessages: (messages: CopilotMessage[]) => void;
   addMessage: (msg: CopilotMessage) => void;
   appendToken: (token: string) => void;
   startStreaming: () => void;
   finishStreaming: () => void;
+  cancelStreaming: () => void;
   clearChat: () => void;
 }
 
@@ -91,6 +93,7 @@ export const useCopilotStore = create<CopilotState>((set) => ({
   messages: [],
   streamingContent: "",
   isStreaming: false,
+  setMessages: (messages) => set({ messages }),
   addMessage: (msg) =>
     set((s) => ({ messages: [...s.messages, msg] })),
   appendToken: (token) =>
@@ -100,12 +103,12 @@ export const useCopilotStore = create<CopilotState>((set) => ({
   finishStreaming: () =>
     set((s) => ({
       isStreaming: false,
-      messages: [
-        ...s.messages,
-        { role: "assistant" as const, content: s.streamingContent },
-      ],
+      messages: s.streamingContent.trim()
+        ? [...s.messages, { role: "assistant" as const, content: s.streamingContent }]
+        : s.messages,
       streamingContent: "",
     })),
+  cancelStreaming: () => set({ isStreaming: false, streamingContent: "" }),
   clearChat: () => set({ messages: [], streamingContent: "", isStreaming: false }),
 }));
 
@@ -159,10 +162,14 @@ interface UISettingsState {
   animSpeed: number;
   enableBlur: boolean;
   enableAnimations: boolean;
+  llmBaseUrl: string;
+  llmModel: string;
   setOverlayOpacity: (value: number) => void;
   setAnimSpeed: (value: number) => void;
   setEnableBlur: (value: boolean) => void;
   setEnableAnimations: (value: boolean) => void;
+  setLlmBaseUrl: (value: string) => void;
+  setLlmModel: (value: string) => void;
   resetSettings: () => void;
 }
 
@@ -173,16 +180,22 @@ export const useUISettingsStore = create<UISettingsState>()(
       animSpeed: 250,
       enableBlur: true,
       enableAnimations: true,
+      llmBaseUrl: "https://a34b-196-179-209-90.ngrok-free.app",
+      llmModel: "qwen3:4b-thinking-2507-q4_K_M",
       setOverlayOpacity: (overlayOpacity) => set({ overlayOpacity }),
       setAnimSpeed: (animSpeed) => set({ animSpeed }),
       setEnableBlur: (enableBlur) => set({ enableBlur }),
       setEnableAnimations: (enableAnimations) => set({ enableAnimations }),
+      setLlmBaseUrl: (llmBaseUrl) => set({ llmBaseUrl }),
+      setLlmModel: (llmModel) => set({ llmModel }),
       resetSettings: () =>
         set({
           overlayOpacity: 85,
           animSpeed: 250,
           enableBlur: true,
           enableAnimations: true,
+          llmBaseUrl: "https://a34b-196-179-209-90.ngrok-free.app",
+          llmModel: "qwen3:4b-thinking-2507-q4_K_M",
         }),
     }),
     {
