@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useBackendStore, useGraphStore } from "@/lib/store";
 import { fetchFiles, ingestDirectory, ingestUrl, addWatchedDir, fetchWatchedDirs, fetchFileDetail } from "@/lib/api";
+import FileViewer from "@/components/FileViewer";
 import type { IndexedFile } from "@/lib/types";
 
 type ViewMode = "grid" | "list";
@@ -203,96 +204,19 @@ export default function FilesPanel() {
     }
   }, [setFiles]);
 
-  // ═══ File Detail View ═══
+  // ═══ File Detail View — use FileViewer component ═══
   if (selectedFile) {
-    const Icon = FILE_ICONS[selectedFile.file_type] || FILE_ICONS.unknown;
-    const dotColor = FILE_DOT_COLORS[selectedFile.file_type] || FILE_DOT_COLORS.unknown;
-    const contentText = fileDetail ? String(fileDetail.content_text || "") : "";
-    const summary = fileDetail ? String(fileDetail.summary || selectedFile.summary || "") : selectedFile.summary || "";
-
     return (
-      <div className="flex h-full flex-col gap-3">
-        {/* Back button + header */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => { setSelectedFile(null); setFileDetail(null); }}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white transition cursor-pointer"
-            aria-label="Back to file list"
-          >
-            <ArrowLeft size={16} />
-          </button>
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Icon size={20} className="shrink-0 text-gray-400" />
-            <h2 className="text-lg font-bold text-white truncate">{selectedFile.name}</h2>
-          </div>
-        </div>
-
-        {/* File metadata */}
-        <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-            <div className="text-gray-500">Type</div>
-            <div className="flex items-center gap-1.5 text-gray-300">
-              <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
-              {selectedFile.file_type}
-            </div>
-            <div className="text-gray-500">Size</div>
-            <div className="text-gray-300">{selectedFile.file_size ? formatBytes(selectedFile.file_size) : "—"}</div>
-            <div className="text-gray-500">Path</div>
-            <div className="text-gray-300 truncate font-mono text-[10px]" title={selectedFile.path}>{selectedFile.path}</div>
-            {selectedFile.created_at && (
-              <>
-                <div className="text-gray-500">Created</div>
-                <div className="text-gray-300">{new Date(selectedFile.created_at).toLocaleDateString()}</div>
-              </>
-            )}
-            {selectedFile.qdrant_id !== undefined && (
-              <>
-                <div className="text-gray-500">Qdrant ID</div>
-                <div className="text-gray-300 font-mono">{selectedFile.qdrant_id}</div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Summary */}
-        {summary && (
-          <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-            <div className="text-[10px] text-gray-500 mb-1.5 uppercase tracking-wider">Summary</div>
-            <p className="text-xs text-gray-300 leading-relaxed whitespace-pre-wrap">{summary}</p>
-          </div>
-        )}
-
-        {/* Loading */}
-        {isLoadingDetail && (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 size={20} className="animate-spin text-purple-400" />
-          </div>
-        )}
-
-        {/* Content preview */}
-        {!isLoadingDetail && contentText && (
-          <div className="flex-1 min-h-0 rounded-xl border border-white/10 bg-black/40 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-2 border-b border-white/10">
-              <div className="text-[10px] text-gray-500 uppercase tracking-wider">Content</div>
-              <span className="text-[10px] text-gray-600">{contentText.length.toLocaleString()} chars</span>
-            </div>
-            <pre className="flex-1 overflow-y-auto p-4 text-xs text-gray-300 leading-relaxed whitespace-pre-wrap font-mono scrollbar-thin">
-              {contentText}
-            </pre>
-          </div>
-        )}
-
-        {/* Actions */}
-        <div className="flex gap-2">
-          <button
-            onClick={() => selectedFile.qdrant_id && focusNode(String(selectedFile.qdrant_id))}
-            className="flex items-center gap-1.5 flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-300
-                       transition hover:border-purple-400/50 hover:text-purple-300 cursor-pointer justify-center"
-          >
-            <Eye size={12} /> View in Graph
-          </button>
-        </div>
-      </div>
+      <FileViewer
+        filePath={selectedFile.path}
+        fileType={selectedFile.file_type}
+        onBack={() => { setSelectedFile(null); setFileDetail(null); }}
+        onViewInGraph={(nodeId) => {
+          setSelectedFile(null);
+          setFileDetail(null);
+          focusNode(nodeId);
+        }}
+      />
     );
   }
 

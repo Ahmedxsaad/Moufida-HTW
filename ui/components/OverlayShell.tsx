@@ -4,6 +4,7 @@
 // ============================================================
 
 import { useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { X } from "lucide-react";
 import { useUIStore, useBackendStore, useUISettingsStore } from "@/lib/store";
 import { connectWebSocket, disconnectWebSocket } from "@/lib/ws";
@@ -12,32 +13,41 @@ import { useClickThrough, useHideOverlay } from "@/lib/tauri";
 import type { PanelId } from "@/lib/types";
 import Dock from "@/components/Dock";
 import CopilotPanel from "@/components/CopilotPanel";
-import GraphPanel from "@/components/GraphPanel";
+const GraphPanel = dynamic(() => import("@/components/GraphPanel"), { ssr: false });
 import FilesPanel from "@/components/FilesPanel";
 import AgentsPanel from "@/components/AgentsPanel";
 import SettingsPanel from "@/components/SettingsPanel";
 import DigestPanel from "@/components/DigestPanel";
+import InsightsPanel from "@/components/InsightsPanel";
+import SearchPanel from "@/components/SearchPanel";
+import OrganisePanel from "@/components/OrganisePanel";
 import BottomHUD from "@/components/BottomHUD";
 
 const PANEL_COMPONENTS: Record<string, React.ElementType> = {
   agents: AgentsPanel,
   copilot: CopilotPanel,
+  search: SearchPanel,
   files: FilesPanel,
+  organise: OrganisePanel,
   graph: GraphPanel,
   settings: SettingsPanel,
   digest: DigestPanel,
+  insights: InsightsPanel,
 };
 
 const PANEL_SIDE: Record<string, "left" | "right" | "center"> = {
   agents: "left",
   files: "left",
+  search: "left",
+  organise: "left",
   copilot: "right",
   graph: "center",
   settings: "right",
   digest: "right",
+  insights: "right",
 };
 
-const PANEL_ORDER: PanelId[] = ["agents", "copilot", "files", "graph", "digest", "settings"];
+const PANEL_ORDER: PanelId[] = ["agents", "copilot", "search", "files", "organise", "graph", "insights", "settings"];
 
 export default function OverlayShell() {
   const { activePanel, setActivePanel, hideAllPanels } = useUIStore();
@@ -162,7 +172,7 @@ export default function OverlayShell() {
                   letterSpacing: "-0.04em",
                 }}
               >
-                COPP
+                Moufida
               </h1>
               <div
                 className="absolute inset-0 -z-10 blur-2xl opacity-60"

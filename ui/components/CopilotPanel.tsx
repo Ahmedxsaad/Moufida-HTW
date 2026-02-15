@@ -4,7 +4,7 @@
 // ============================================================
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Square, Trash2, MessageSquare, Sparkles, Copy, Check, Plus } from "lucide-react";
+import { Send, Square, Trash2, MessageSquare, Sparkles, Copy, Check, Plus, Mic, MicOff, Volume2, VolumeX, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useCopilotStore, useBackendStore, useUISettingsStore } from "@/lib/store";
@@ -19,6 +19,7 @@ import {
   listConversations,
   createConversation,
   renameConversation,
+  copilotVoice,
 } from "@/lib/api";
 import type { CopilotMessage, SearchResult, ChatConversationSummary } from "@/lib/types";
 
@@ -180,6 +181,22 @@ export default function CopilotPanel() {
   const streamAbortRef = useRef<AbortController | null>(null);
   const userCancelledRef = useRef(false);
   const bootstrapDoneRef = useRef(false);
+
+  // ── Voice state ──────────────────────────────────────────────
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const tauriInvokeRef = useRef<typeof import("@tauri-apps/api/core").invoke | null>(null);
+
+  // Lazy-load Tauri invoke
+  useEffect(() => {
+    import("@tauri-apps/api/core")
+      .then((mod) => { tauriInvokeRef.current = mod.invoke; })
+      .catch(() => { /* Not in Tauri */ });
+  }, []);
 
   const refreshConversations = useCallback(async () => {
     const list = await listConversations(100);
@@ -454,6 +471,148 @@ export default function CopilotPanel() {
     }
   }, [activeConversationId, conversationTitle, refreshConversations]);
 
+  // ── Voice: play audio from base64 WAV ─────────────────────────
+  const playBase64Audio = useCallback((b64: string) => {
+    if (!ttsEnabled || !b64) return;
+    // Stop any currently playing audio
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current = null;
+    }
+    setIsSpeaking(true);
+    const byteString = atob(b64);
+    const bytes = new Uint8Array(byteString.length);
+    for (let i = 0; i < byteString.length; i++) {
+      bytes[i] = byteString.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: "audio/wav" });
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    ttsAudioRef.current = audio;
+    audio.onended = () => {
+      setIsSpeaking(false);
+      URL.revokeObjectURL(url);
+      ttsAudioRef.current = null;
+    };
+    audio.onerror = () => {
+      setIsSpeaking(false);
+      URL.revokeObjectURL(url);
+      ttsAudioRef.current = null;
+    };
+    audio.play().catch(() => setIsSpeaking(false));
+  }, [ttsEnabled]);
+
+  const stopSpeaking = useCallback(() => {
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current = null;
+    }
+    setIsSpeaking(false);
+  }, []);
+
+  // ── Voice: record → single /voice call (STT+LLM+TTS on backend) ─
+  const startRecording = useCallback(async () => {
+    setVoiceError(null);
+    const invoke = tauriInvokeRef.current;
+    if (!invoke) {
+      setVoiceError("Voice requires the desktop app (Tauri)");
+      setTimeout(() => setVoiceError(null), 4000);
+      return;
+    }
+
+    try {
+      await invoke("start_mic_recording");
+      setIsRecording(true);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setVoiceError(`Mic error: ${msg}`);
+      setTimeout(() => setVoiceError(null), 4000);
+    }
+  }, []);
+
+  const stopRecording = useCallback(async () => {
+    setIsRecording(false);
+    const invoke = tauriInvokeRef.current;
+    if (!invoke) return;
+
+    setIsTranscribing(true);
+    setVoiceError(null);
+
+    try {
+      // 1. Get recorded audio from Tauri (base64 WAV)
+      const b64Audio: string = await invoke("stop_mic_recording");
+      const byteString = atob(b64Audio);
+      const bytes = new Uint8Array(byteString.length);
+      for (let i = 0; i < byteString.length; i++) {
+        bytes[i] = byteString.charCodeAt(i);
+      }
+      const audioBlob = new Blob([bytes], { type: "audio/wav" });
+
+      // 2. Single backend call: STT → LLM → TTS
+      const history = messages.slice(-10).map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+      const result = await copilotVoice(audioBlob, history);
+      setIsTranscribing(false);
+
+      // 3. Handle transcription
+      if (!result.transcription?.trim()) {
+        setVoiceError(result.error || "Could not understand speech");
+        setTimeout(() => setVoiceError(null), 3000);
+        return;
+      }
+
+      // Show user message (transcription)
+      const userMsg: CopilotMessage = {
+        id: uid(),
+        role: "user",
+        content: result.transcription.trim(),
+        timestamp: Date.now(),
+      };
+      addMessage(userMsg);
+      persistMessage(userMsg);
+
+      // 4. Handle LLM reply
+      if (result.reply?.trim()) {
+        const assistantMsg: CopilotMessage = {
+          id: uid(),
+          role: "assistant",
+          content: result.reply.trim(),
+          timestamp: Date.now(),
+        };
+        addMessage(assistantMsg);
+        persistMessage(assistantMsg);
+
+        // 5. Play TTS audio if available
+        if (result.audio_b64) {
+          playBase64Audio(result.audio_b64);
+        }
+      } else if (result.error) {
+        addMessage({
+          id: uid(),
+          role: "assistant",
+          content: `⚠️ ${result.error}`,
+          timestamp: Date.now(),
+        });
+      }
+    } catch (e: unknown) {
+      setIsTranscribing(false);
+      const msg = e instanceof Error ? e.message : String(e);
+      setVoiceError(`Voice error: ${msg}`);
+      setTimeout(() => setVoiceError(null), 4000);
+    }
+  }, [addMessage, messages, persistMessage, playBase64Audio]);
+
+  const toggleRecording = useCallback(() => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  }, [isRecording, startRecording, stopRecording]);
+
   return (
     <div className="flex h-full flex-col bg-gradient-to-b from-transparent to-purple-950/5">
       {/* Header with elegant styling */}
@@ -607,14 +766,74 @@ export default function CopilotPanel() {
         }}
         className="mt-4 pt-4 border-t border-purple-500/10"
       >
-        <div className="flex items-center gap-3">
+        {/* Voice error / status bar */}
+        {(voiceError || isTranscribing) && (
+          <div className={`mb-2 rounded-lg px-3 py-1.5 text-xs font-medium ${
+            voiceError
+              ? "bg-red-500/10 border border-red-400/20 text-red-400"
+              : "bg-purple-500/10 border border-purple-400/20 text-purple-300"
+          }`}>
+            {voiceError || "Transcribing…"}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          {/* TTS toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              if (isSpeaking) stopSpeaking();
+              setTtsEnabled(!ttsEnabled);
+            }}
+            className={`rounded-xl p-3 transition-all duration-200 border cursor-pointer ${
+              ttsEnabled
+                ? "border-purple-400/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20"
+                : "border-white/10 bg-white/[0.03] text-gray-500 hover:bg-white/[0.06]"
+            }`}
+            aria-label={ttsEnabled ? "Disable TTS" : "Enable TTS"}
+            title={ttsEnabled ? "TTS on — click to mute" : "TTS off — click to enable"}
+          >
+            {isSpeaking ? (
+              <Volume2 size={18} className="animate-pulse" />
+            ) : ttsEnabled ? (
+              <Volume2 size={18} />
+            ) : (
+              <VolumeX size={18} />
+            )}
+          </button>
+
+          {/* Mic / voice input button */}
+          <button
+            type="button"
+            onClick={toggleRecording}
+            disabled={isTranscribing || isTyping}
+            className={`rounded-xl p-3 transition-all duration-200 border cursor-pointer ${
+              isRecording
+                ? "border-red-500/50 bg-red-500/20 text-red-300 hover:bg-red-500/30 animate-pulse"
+                : isTranscribing
+                ? "border-yellow-500/30 bg-yellow-500/10 text-yellow-300"
+                : "border-purple-400/20 bg-white/[0.05] text-gray-300 hover:border-purple-400/40 hover:bg-purple-500/10 hover:text-purple-300"
+            } disabled:opacity-30 disabled:hover:scale-100`}
+            aria-label={isRecording ? "Stop recording" : "Start voice input"}
+            title={isRecording ? "Stop recording" : "Hold to speak"}
+          >
+            {isTranscribing ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : isRecording ? (
+              <MicOff size={18} />
+            ) : (
+              <Mic size={18} />
+            )}
+          </button>
+
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about your files…"
+            placeholder={isRecording ? "Recording…" : "Ask about your files…"}
             className="flex-1 rounded-xl border border-purple-400/20 bg-white/[0.05] px-4 py-3 text-sm text-white
                        placeholder-gray-500 outline-none transition-all duration-200 focus:border-purple-400/50 focus:bg-white/[0.08]
                        backdrop-blur-sm shadow-inner"
+            disabled={isRecording}
           />
           {isStreaming ? (
             <button
