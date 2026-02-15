@@ -47,25 +47,102 @@ retrieval_service/
     └── ingest.py               # Ingestion pipeline
 ```
 
-## Prerequisites
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
 
 | Service | Port | Notes |
 |---------|------|-------|
-| XQdrant | 6663 | Custom fork with `with_explanation` |
-| MongoDB | 27017 | Default |
+| **XQdrant** | 6663 | Custom fork with `with_explanation` |
+| **MongoDB** | 27017 | Default |
+| **Python** | 3.11+ | Required |
 
-## Quick Start
+### Installation
 
 ```bash
 cd backend/retrieval_service
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# Start the service (port 8100)
-python main.py
 ```
 
-## Key Endpoints
+### Start the Service
+
+```bash
+# Development mode (port 8100)
+python main.py
+
+# Or with uvicorn
+uvicorn main:app --reload --port 8100
+```
+
+### Verify Installation
+
+```bash
+# Check service health
+curl http://localhost:8100/api/status
+
+# View API documentation
+open http://localhost:8100/docs
+```
+
+---
+
+---
+
+## ⚙️ Configuration
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `MONGO_URI` | `mongodb://localhost:27017` | MongoDB connection string |
+| `QDRANT_URL` | `http://xqdrant.moetezfradi.me` | XQdrant endpoint |
+| `QDRANT_COLLECTION` | `multimodal_knowledge` | Vector collection name |
+| `SERVICE_PORT` | `8100` | HTTP server port |
+| `GRAPH_TOP_K` | `5` | Number of neighbors per node |
+| `SIMILARITY_THRESHOLD` | `0.15` | Minimum edge score |
+
+### Watched Directories
+
+Configure via `config/watched_dirs.json`:
+
+```json
+{
+  "directories": [
+    {
+      "path": "/home/user/Documents",
+      "recursive": true,
+      "extensions": ["pdf", "txt", "md", "png", "jpg"]
+    },
+    {
+      "path": "/home/user/Downloads",
+      "recursive": false,
+      "extensions": ["pdf"]
+    }
+  ]
+}
+```
+
+**Update via API:**
+
+```bash
+# Add directory
+curl -X POST http://localhost:8100/api/config/directories \
+  -H "Content-Type: application/json" \
+  -d '{
+    "path": "/path/to/watch",
+    "recursive": true
+  }'
+
+# Remove directory
+curl -X DELETE http://localhost:8100/api/config/directories \
+  -H "Content-Type: application/json" \
+  -d '{"path": "/path/to/watch"}'
+```
+
+---
 
 ### Config
 | Method | Path | Description |
