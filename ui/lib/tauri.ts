@@ -57,3 +57,13 @@ export function useHideOverlay() {
 
   return hideOverlay;
 }
+
+export async function updateOverlayShortcuts(shortcuts: string[]): Promise<string[]> {
+  try {
+    const mod = await import("@tauri-apps/api/core");
+    const result = await mod.invoke<string[]>("set_overlay_shortcuts", { shortcuts });
+    return result;
+  } catch {
+    return [];
+  }
+}

@@ -1,4 +1,4 @@
-name = "msb-ahmedxsaad-ui"
+name = "hello-worker"
 main = "worker/index.ts"
 compatibility_date = "2026-02-15"
 
@@ -7,5 +7,5 @@ directory = "./out"
 binding = "ASSETS"
 
 [[routes]]
-pattern = "msb.ahmedxsaad.me"
-custom_domain = true
+pattern = "medtech.ahmedxsaad.me/*"
+zone_name = "ahmedxsaad.me"

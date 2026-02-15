@@ -1,81 +1,71 @@
-# COPP Copilot Voice Service
+# Copilot Voice Service
 
-Local voice-enabled AI copilot with STT (Speech-to-Text) and TTS (Text-to-Speech).
+Voice-enabled copilot service for chat + speech interactions.
 
-## Prerequisites (Arch Linux)
+## Responsibilities
 
-### 1. Install Piper TTS
+- Text chat endpoint backed by OpenAI-compatible LLM.
+- Speech-to-text transcription.
+- Text-to-speech generation.
+- End-to-end voice roundtrip endpoint for UI simplicity.
 
-```bash
-pip install piper-tts
-```
+## Runtime
 
-### 2. Download a Piper voice model
-
-```bash
-mkdir -p models/piper
-cd models/piper
-
-# English US — Lessac (medium quality, good balance of speed/quality)
-wget https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx
-wget https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
-```
-
-Other voices: https://github.com/rhasspy/piper/blob/master/VOICES.md
-
-### 3. Install faster-whisper (STT)
-
-```bash
-pip install faster-whisper
-```
-
-The Whisper model (`base.en` ~150 MB) auto-downloads on first request.
-
-### 4. System dependencies (Arch)
-
-```bash
-# onnxruntime for Piper
-sudo pacman -S python-onnxruntime
-
-# ffmpeg for faster-whisper audio decoding
-sudo pacman -S ffmpeg
-```
+- Default port: `8300`
+- Entry point: `main.py`
+- Base API prefix: `/api`
+- Health/status: `GET /api/status`
 
 ## Setup
 
 ```bash
 cd backend/copilot_service
-uv venv .venv
+python -m venv .venv
 source .venv/bin/activate
-uv pip install -r requirements.txt
+pip install -r requirements.txt
+python main.py
 ```
 
-## Running
+Alternative:
 
 ```bash
-python main.py
-# or
-uvicorn main:app --reload --port 8300
+uvicorn main:app --host 0.0.0.0 --port 8300 --reload
 ```
 
-## Endpoints
+## API endpoints
 
-| Method | Path          | Description                          |
-|--------|---------------|--------------------------------------|
-| POST   | `/api/chat`   | Chat with the LLM copilot           |
-| POST   | `/api/stt`    | Upload audio → get transcribed text  |
-| POST   | `/api/tts`    | Send text → get WAV audio back       |
-| GET    | `/api/status` | Health check                         |
+- `POST /api/chat` — text conversation
+- `POST /api/stt` — audio upload to text
+- `POST /api/tts` — text to WAV audio
+- `POST /api/voice` — full pipeline (audio → STT → LLM → TTS)
+- `GET /api/status` — service readiness indicators
 
-## Configuration (env vars)
+## Voice flow (`/api/voice`)
 
-| Variable              | Default                     | Description                  |
-|-----------------------|-----------------------------|------------------------------|
-| `COPILOT_SERVICE_PORT`| `8300`                      | Service port                 |
-| `LLM_BASE_URL`       | ngrok URL                   | LLM endpoint                 |
-| `LLM_MODEL`          | `qwen3:4b-thinking-…`      | LLM model name               |
-| `PIPER_MODEL_DIR`    | `./models/piper`            | Directory with .onnx models  |
-| `PIPER_VOICE`        | `en_US-lessac-medium`       | Piper voice model name       |
-| `WHISPER_MODEL_SIZE` | `base.en`                   | Whisper model size            |
-| `WHISPER_DEVICE`     | `cpu`                       | `cpu` or `cuda`              |
-| `WHISPER_COMPUTE_TYPE`| `int8`                     | CTranslate2 compute type     |
+1. Receive uploaded audio.
+2. Transcribe with STT.
+3. Send transcript and history to LLM.
+4. Synthesize assistant reply to WAV.
+5. Return transcription + reply + base64 audio payload.
+
+## Configuration
+
+From `config/settings.py`:
+
+| Variable | Default |
+|---|---|
+| `COPILOT_SERVICE_PORT` | `8300` |
+| `LLM_BASE_URL` | `https://...ngrok-free.app` |
+| `LLM_MODEL` | `qwen3:4b-thinking-2507-q4_K_M` |
+| `LLM_TIMEOUT` | `120` |
+| `PIPER_MODEL_DIR` | `backend/copilot_service/models/piper` |
+| `PIPER_VOICE` | `en_US-lessac-medium` |
+| `WHISPER_MODEL_SIZE` | `base.en` |
+| `WHISPER_DEVICE` | `cpu` |
+| `WHISPER_COMPUTE_TYPE` | `int8` |
+
+## Dependencies and system notes
+
+- `ffmpeg` is required for robust audio decode paths.
+- Ensure a valid Piper `.onnx` model exists for TTS.
+- LLM client includes retry/backoff and strips thinking tags from model output.

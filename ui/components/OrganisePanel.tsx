@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { organiseFiles, confirmOrganise, orgServiceStatus } from "@/lib/api";
 import type { OrganiseDryRunResult, OrganiseAppliedResult, OrganiseResult } from "@/lib/types";
-import { useBackendStore } from "@/lib/store";
+import { useBackendStore, useUISettingsStore } from "@/lib/store";
 
 type Phase = "input" | "preview" | "applying" | "done";
 
@@ -43,8 +43,11 @@ export default function OrganisePanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [serviceOnline, setServiceOnline] = useState<boolean | null>(null);
+  const [humanApproved, setHumanApproved] = useState(false);
+  const [approvalPhrase, setApprovalPhrase] = useState("");
 
   const watchedDirs = useBackendStore((s) => s.watchedDirs);
+  const humanInLoopEnabled = useUISettingsStore((s) => s.humanInLoopEnabled);
 
   // Check service status
   useEffect(() => {
@@ -89,6 +92,14 @@ export default function OrganisePanel() {
 
   const handleConfirm = useCallback(async () => {
     if (!query.trim() || !rootDir.trim()) return;
+    if (humanInLoopEnabled) {
+      const hasPhrase = approvalPhrase.trim().toUpperCase() === "APPROVE";
+      if (!humanApproved || !hasPhrase) {
+        setError('Human approval required: check confirmation and type "APPROVE".');
+        return;
+      }
+    }
+
     setPhase("applying");
     setLoading(true);
     setError(null);
@@ -110,13 +121,15 @@ export default function OrganisePanel() {
     } finally {
       setLoading(false);
     }
-  }, [query, rootDir]);
+  }, [approvalPhrase, humanApproved, humanInLoopEnabled, query, rootDir]);
 
   const handleReset = useCallback(() => {
     setPhase("input");
     setDryRunResult(null);
     setAppliedResult(null);
     setError(null);
+    setHumanApproved(false);
+    setApprovalPhrase("");
   }, []);
 
   return (
@@ -265,11 +278,46 @@ export default function OrganisePanel() {
             )}
           </div>
 
+          {humanInLoopEnabled && proposedActions.length > 0 && (
+            <div className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-3">
+              <div className="text-[11px] font-semibold text-amber-300 uppercase tracking-wider">
+                Human-in-the-loop approval
+              </div>
+              <p className="mt-1 text-xs text-amber-100/90">
+                Review the plan, then confirm before files are moved.
+              </p>
+
+              <label className="mt-2 flex items-center gap-2 text-xs text-amber-100/90">
+                <input
+                  type="checkbox"
+                  checked={humanApproved}
+                  onChange={(e) => setHumanApproved(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-amber-400/40 bg-transparent accent-amber-400"
+                />
+                I reviewed the proposed moves.
+              </label>
+
+              <label className="mt-2 flex flex-col gap-1">
+                <span className="text-[11px] text-amber-200/80">Type APPROVE to continue</span>
+                <input
+                  value={approvalPhrase}
+                  onChange={(e) => setApprovalPhrase(e.target.value)}
+                  placeholder="APPROVE"
+                  className="rounded-lg border border-amber-400/30 bg-black/20 px-2.5 py-1.5 text-xs text-amber-100
+                             placeholder-amber-200/40 outline-none focus:border-amber-300"
+                />
+              </label>
+            </div>
+          )}
+
           {/* Confirm button */}
           {proposedActions.length > 0 && (
             <button
               onClick={handleConfirm}
-              disabled={loading}
+              disabled={
+                loading ||
+                (humanInLoopEnabled && (!humanApproved || approvalPhrase.trim().toUpperCase() !== "APPROVE"))
+              }
               className="flex items-center justify-center gap-2 rounded-xl bg-green-500/15 border border-green-500/40
                          px-4 py-2.5 text-sm font-medium text-green-300 transition
                          hover:bg-green-500/25 disabled:opacity-30 cursor-pointer"

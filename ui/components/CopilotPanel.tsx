@@ -170,8 +170,9 @@ export default function CopilotPanel() {
     cancelStreaming,
   } = useCopilotStore();
   const connected = useBackendStore((s) => s.connected);
-  const { llmBaseUrl, llmModel } = useUISettingsStore();
+  const { llmBaseUrl, llmModel, humanInLoopEnabled } = useUISettingsStore();
   const [input, setInput] = useState("");
+  const [pendingApproval, setPendingApproval] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ChatConversationSummary[]>([]);
@@ -471,6 +472,22 @@ export default function CopilotPanel() {
     }
   }, [activeConversationId, conversationTitle, refreshConversations]);
 
+  const requestSend = useCallback(
+    (text: string) => {
+      const normalized = text.trim();
+      if (!normalized) return;
+
+      if (humanInLoopEnabled) {
+        setPendingApproval(normalized);
+        setInput(normalized);
+        return;
+      }
+
+      sendMessage(normalized);
+    },
+    [humanInLoopEnabled, sendMessage],
+  );
+
   // ── Voice: play audio from base64 WAV ─────────────────────────
   const playBase64Audio = useCallback((b64: string) => {
     if (!ttsEnabled || !b64) return;
@@ -683,7 +700,7 @@ export default function CopilotPanel() {
               {STARTER_PROMPTS.map((p) => (
                 <button
                   key={p}
-                  onClick={() => sendMessage(p)}
+                  onClick={() => requestSend(p)}
                   className="rounded-xl border border-purple-400/20 bg-purple-500/5 px-4 py-2 text-xs text-gray-300
                              transition-all duration-200 hover:border-purple-400/40 hover:bg-purple-500/10 hover:text-purple-300 cursor-pointer
                              hover:scale-105"
@@ -762,10 +779,45 @@ export default function CopilotPanel() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          sendMessage(input);
+          requestSend(input);
         }}
         className="mt-4 pt-4 border-t border-purple-500/10"
       >
+        {pendingApproval && (
+          <div className="mb-3 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2">
+            <p className="text-[11px] font-medium text-amber-300">Human-in-the-loop review required</p>
+            <p className="mt-1 text-xs text-amber-100/90 line-clamp-2">{pendingApproval}</p>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const approved = pendingApproval;
+                  setPendingApproval(null);
+                  if (approved) sendMessage(approved);
+                }}
+                className="rounded-lg border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/30 cursor-pointer"
+              >
+                Approve & Send
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingApproval(null);
+                  addMessage({
+                    id: uid(),
+                    role: "system",
+                    content: "🧑 Human review rejected the pending request.",
+                    timestamp: Date.now(),
+                  });
+                }}
+                className="rounded-lg border border-red-400/30 bg-red-500/20 px-3 py-1 text-[11px] font-medium text-red-200 hover:bg-red-500/30 cursor-pointer"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Voice error / status bar */}
         {(voiceError || isTranscribing) && (
           <div className={`mb-2 rounded-lg px-3 py-1.5 text-xs font-medium ${

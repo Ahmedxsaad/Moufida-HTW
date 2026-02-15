@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useBackendStore, useUISettingsStore } from "@/lib/store";
 import { fetchStatus, fetchWatchedDirs, removeWatchedDir } from "@/lib/api";
+import { updateOverlayShortcuts } from "@/lib/tauri";
 
 /* ---------- Reusable controls ---------- */
 
@@ -109,18 +110,24 @@ export default function SettingsPanel() {
     animSpeed,
     enableBlur,
     enableAnimations,
+    humanInLoopEnabled,
+    overlayHotkeys,
     llmBaseUrl,
     llmModel,
     setOverlayOpacity,
     setAnimSpeed,
     setEnableBlur,
     setEnableAnimations,
+    setHumanInLoopEnabled,
+    setOverlayHotkeys,
     setLlmBaseUrl,
     setLlmModel,
     resetSettings,
   } = useUISettingsStore();
   const [apiEndpoint] = useState("http://127.0.0.1:8100/api");
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hotkeysInput, setHotkeysInput] = useState(overlayHotkeys);
+  const [hotkeyStatus, setHotkeyStatus] = useState<string>("");
 
   const refreshStatus = useCallback(async () => {
     setIsRefreshing(true);
@@ -140,6 +147,10 @@ export default function SettingsPanel() {
     refreshStatus();
   }, [refreshStatus]);
 
+  useEffect(() => {
+    setHotkeysInput(overlayHotkeys);
+  }, [overlayHotkeys]);
+
   const handleRemoveDir = async (dir: string) => {
     try {
       await removeWatchedDir(dir);
@@ -147,6 +158,28 @@ export default function SettingsPanel() {
       setWatchedDirs(dirs);
     } catch (err) {
       console.error("Failed to remove dir:", err);
+    }
+  };
+
+  const applyHotkeys = async () => {
+    const requested = hotkeysInput
+      .split(",")
+      .map((key) => key.trim())
+      .filter(Boolean);
+
+    if (requested.length === 0) {
+      setHotkeyStatus("Enter at least one shortcut.");
+      return;
+    }
+
+    const registered = await updateOverlayShortcuts(requested);
+    if (registered.length > 0) {
+      const joined = registered.join(", ");
+      setOverlayHotkeys(joined);
+      setHotkeysInput(joined);
+      setHotkeyStatus(`Active: ${joined}`);
+    } else {
+      setHotkeyStatus("Could not register those shortcuts in this runtime.");
     }
   };
 
@@ -274,6 +307,11 @@ export default function SettingsPanel() {
       {/* ── Advanced ── */}
       <SectionHeader icon={Zap} title="Advanced" />
       <div className="flex flex-col gap-3 py-2 pb-4">
+        <ToggleControl
+          label="Require approval before Copilot sends prompts"
+          checked={humanInLoopEnabled}
+          onChange={setHumanInLoopEnabled}
+        />
         <button
           onClick={resetSettings}
           className="flex items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10
@@ -288,6 +326,28 @@ export default function SettingsPanel() {
       {/* Keyboard shortcuts reference */}
       <SectionHeader icon={Zap} title="Keyboard Shortcuts" />
       <div className="flex flex-col gap-2 py-2 pb-4 text-xs text-gray-400">
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-gray-400">Overlay Toggle Hotkeys (comma-separated)</span>
+          <input
+            value={hotkeysInput}
+            onChange={(e) => {
+              setHotkeysInput(e.target.value);
+              setHotkeyStatus("");
+            }}
+            placeholder="Ctrl+Space, Ctrl+Shift+Space, F8"
+            className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-200
+                       placeholder-gray-500 outline-none transition focus:border-purple-400/50"
+          />
+        </label>
+        <button
+          onClick={applyHotkeys}
+          className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5
+                     px-4 py-2 text-xs font-medium text-gray-300 transition
+                     hover:border-purple-400/50 hover:text-purple-300 cursor-pointer"
+        >
+          Apply Overlay Hotkeys
+        </button>
+        {hotkeyStatus && <p className="text-[11px] text-purple-300">{hotkeyStatus}</p>}
         {[
           ["Escape", "Close panel / Hide overlay"],
           ["Dock buttons", "Toggle panels"],

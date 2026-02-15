@@ -105,6 +105,11 @@ export default function InstallPage() {
   if (isLoading) {
     return (
       <div className="relative min-h-screen overflow-hidden bg-[#08090d]">
+        <style jsx global>{`
+          html, body {
+            background: #08090d !important;
+          }
+        `}</style>
         {showCustomCursor && <div className="custom-cursor" />}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-1/2 left-1/2 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-500/16 blur-[140px]" />
@@ -125,7 +130,7 @@ export default function InstallPage() {
               <span className="text-4xl font-bold bg-gradient-to-br from-white to-purple-200 bg-clip-text text-transparent">C</span>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-bold mb-2">Preparing COPP</h1>
+            <h1 className="text-2xl md:text-3xl font-bold mb-2">Preparing Moufida</h1>
             <p className="text-gray-400 text-sm md:text-base mb-6">Starting your local-first workspace</p>
 
             <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -140,7 +145,12 @@ export default function InstallPage() {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
+    <div className="min-h-screen relative overflow-hidden bg-[#08090d] text-white">
+      <style jsx global>{`
+        html, body {
+          background: #08090d !important;
+        }
+      `}</style>
       {/* Custom cursor */}
       {showCustomCursor && <div className="custom-cursor" />}
       
@@ -221,7 +231,7 @@ export default function InstallPage() {
             className="font-bold tracking-tight hover:text-purple-300 transition-all duration-300"
             style={{ fontSize: isScrolled ? '18px' : '20px' }}
           >
-            COPP
+            Moufida
           </Link>
           <div className="flex items-center gap-8">
             <Link href="#features" className="text-sm text-gray-400 hover:text-white transition-all duration-300 hover:-translate-y-0.5">
@@ -268,7 +278,7 @@ export default function InstallPage() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-5 fade-in-delay-3">
             <Link href="#download" className="btn btn-primary group">
-              Download COPP
+              Download Moufida
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link href="#features" className="btn btn-secondary group">
@@ -348,7 +358,7 @@ export default function InstallPage() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-20">
             <h2 className="text-4xl md:text-6xl font-bold mb-6">
-              Download COPP
+              Download Moufida
             </h2>
             <p className="text-xl text-gray-300 font-light">
               Choose your platform and get started in seconds
@@ -433,7 +443,7 @@ export default function InstallPage() {
               Ready to get started?
             </h2>
             <p className="text-xl text-gray-300 mb-10 font-light leading-relaxed">
-              Join professionals who trust COPP for secure, local-first AI workflows.
+              Join professionals who trust Moufida for secure, local-first AI workflows.
             </p>
             <Link href="#download" className="btn btn-primary text-lg group inline-flex">
               Download now
@@ -462,7 +472,7 @@ export default function InstallPage() {
           <div className="flex flex-col lg:flex-row gap-16 pb-16 border-b border-white/[0.06]">
             <div className="flex-1 max-w-md">
               <h3 className="text-3xl font-bold mb-4 bg-gradient-to-r from-white to-purple-200 bg-clip-text text-transparent">
-                COPP
+                Moufida
               </h3>
               <p className="text-gray-400 leading-relaxed mb-6">
                 Professional desktop AI workspace with local-first architecture. Built for teams that demand security, privacy, and performance.
@@ -586,7 +596,7 @@ export default function InstallPage() {
           {/* Bottom section */}
           <div className="pt-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex flex-col md:flex-row items-center gap-6 text-sm text-gray-400">
-              <p>© 2026 COPP. All rights reserved.</p>
+              <p>© 2026 Moufida. All rights reserved.</p>
               <div className="flex items-center gap-6">
                 <a href="#" className="hover:text-white transition-colors duration-300">
                   Privacy Policy

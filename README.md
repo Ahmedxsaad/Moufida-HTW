@@ -1,315 +1,179 @@
-# AI-Minds-HTW (COPP Platform)
+# Moufida
 
-**Cognitive Organization & Processing Platform** – An intelligent multimodal knowledge management system that automatically ingests, organizes, searches, and analyzes your digital content using AI.
+Moufida is a local-first multimodal knowledge platform built around a transparent desktop overlay (Tauri + Next.js) and Python microservices for ingestion, search, organization, voice copilot, and knowledge-gap detection.
 
----
+In Tunisian Arabic, “Moufida” conveys usefulness/helpfulness, which matches the product’s goal.
 
-## 🌟 Overview
+## Why this project is privacy-first
 
-COPP is a microservices-based platform that transforms fragmented files (images, PDFs, text, audio, web pages) into an intelligently organized, semantically searchable knowledge base. It uses CLIP embeddings, LLM reasoning, and graph-based similarity to understand relationships between disparate content types and help you discover knowledge gaps.
+This stack is designed so your data pipeline stays local by default:
 
-### Key Features
+- **Documents and media stay on your machine/network**: files are ingested from local directories and local/controlled URLs.
+- **Embeddings are generated locally** in the retrieval service (CLIP/BLIP/Whisper/Summarizer).
+- **Core storage is self-hosted** (MongoDB + Qdrant).
+- **Vector explainability is enabled via XQdrant** (a modified Qdrant fork used by this project).
+- **LLM serving strategy**: `qwen3:4b-thinking-2507-q4_K_M` is run on a **local PC** and exposed through an OpenAI-compatible endpoint using **ngrok** so other PCs can reuse one strong model host.
 
-✅ **Multimodal Ingestion** – Automatically process images, PDFs, text, audio, DOCX, HTML, and web pages  
-✅ **Semantic Search** – Find content by meaning, not just keywords, with LLM-powered explanations  
-✅ **Intelligent Organization** – AI automatically groups and organizes files by topic, time, or type  
-✅ **Knowledge Gap Detection** – Identifies incomplete plans, unanswered questions, and sparse topics  
-✅ **Similarity Graph** – Visualizes connections between all your content with natural language explanations  
-✅ **Desktop Overlay UI** – Tauri-based transparent overlay for seamless integration with your workflow  
-✅ **Production-Ready** – Built-in observability, metrics, health checks, and structured logging
+### About Qwen3 in this architecture
 
----
+The project uses `qwen3:4b-thinking-2507-q4_K_M` because it is considered a strong “performance-per-size” model in benchmark discussions and practical use. In this setup, the model runs on local hardware, while ngrok is used as a transport layer to share that local model endpoint across machines without moving the full data platform to cloud SaaS.
 
-## 🏗️ Architecture
+## Platform architecture
 
+```text
+Desktop UI (Tauri + Next.js)
+				│
+				├── Retrieval Service (8100)
+				│     ├── local embeddings + ingest + graph
+				│     ├── MongoDB metadata
+				│     └── Qdrant vectors
+				│
+				├── Search Service (8400)
+				│     ├── semantic search over shared vectors
+				│     └── optional LLM reasoning/explanations
+				│
+				├── Organisation Service (8200)
+				│     ├── clustering and folder planning
+				│     └── applies file moves with DB updates
+				│
+				├── Copilot Voice Service (8300)
+				│     ├── chat
+				│     ├── speech-to-text
+				│     └── text-to-speech
+				│
+				└── Knowledge Gap Service (8000)
+							└── identifies unresolved/sparse knowledge areas
+
+Shared dependencies:
+	- MongoDB (metadata + graph + timelines + chat)
+	- Qdrant / **XQdrant** (vector search + explainability)
+	- Local LLM host exposed via ngrok (OpenAI-compatible)
+
+### XQdrant (modified Qdrant fork)
+
+This project uses a modified Qdrant fork (XQdrant) to support similarity-score explainability in addition to standard vector search.
+
+- Regular search works as usual.
+- Explainable search can return contribution metadata (`score_explanation`) used by graph/agent UX.
+- Retrieval and search services expose this through `with_explanation` request flags on relevant endpoints.
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                         COPP Platform                           │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐         │
-│  │  Retrieval   │  │    Search    │  │ Organisation │         │
-│  │   Service    │  │   Service    │  │   Service    │         │
-│  │  (Port 8100) │  │  (Port 8400) │  │  (Port 8200) │         │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘         │
-│         │                  │                  │                 │
-│         │    ┌─────────────┼──────────────────┘                │
-│         │    │             │                                    │
-│  ┌──────┴────┴─┐    ┌──────┴───────┐                          │
-│  │   XQdrant    │    │  Knowledge   │                          │
-│  │ Vector Store │    │  Gap Service │                          │
-│  │  (Port 6663) │    │  (Port 8000) │                          │
-│  └──────┬───────┘    └──────────────┘                          │
-│         │                                                       │
-│  ┌──────┴───────┐    ┌──────────────┐                          │
-│  │   MongoDB    │    │  LLM Service │                          │
-│  │  (Port 27017)│    │  (Qwen3 via  │                          │
-│  │              │    │    ngrok)    │                          │
-│  └──────────────┘    └──────────────┘                          │
-│                                                                 │
-│  ┌──────────────────────────────────────────────────────────┐  │
-│  │              Tauri Desktop UI (Next.js)                  │  │
-│  │             Transparent Overlay Interface                │  │
-│  └──────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
-```
 
-### Services
+## Services
 
-| Service | Port | Description |
-|---------|------|-------------|
-| **Retrieval Service** | 8100 | Multimodal ingestion, embedding generation, similarity graph building |
-| **Search Service** | 8400 | LLM-powered semantic search with explainability |
-| **Organisation Service** | 8200 | Automatic file organization by topic, time, or type |
-| **Knowledge Gap Service** | 8000 | Detects incomplete plans, sparse topics, unanswered questions |
-| **UI (Tauri Desktop)** | 3000 | Next.js-based transparent overlay interface |
+| Service | Path | Default Port | Purpose |
+|---|---|---:|---|
+| Retrieval | `backend/retrieval_service` | 8100 | Ingestion, embeddings, graph, metadata, chat persistence |
+| Organisation | `backend/organisation_service` | 8200 | Natural-language file organisation and move plans |
+| Copilot Voice | `backend/copilot_service` | 8300 | LLM chat + STT + TTS + voice pipeline |
+| Search | `backend/search_service` | 8400 | Semantic + agent-powered explainable search |
+| Knowledge Gap | `backend/knowledge_gap` | 8000 | Gap detection and resolution APIs |
+| UI (Next.js + Tauri) | `ui` | 3000 (web dev) | Overlay interface and install/deploy UI |
 
----
+## Install website
 
-## 🚀 Quick Start
+- https://medtech.ahmedxsaad.me
 
-### Prerequisites
+## Quick start
 
-- **Python 3.11+**
-- **Node.js 18+** and **npm**
-- **MongoDB** (running on `localhost:27017`)
-- **XQdrant** (custom fork at `http://xqdrant.moetezfradi.me` or local on port 6663)
-- **LLM** (Qwen3 via ngrok or OpenAI-compatible endpoint)
-- **Rust** (for Tauri builds) – Install from [rustup.rs](https://rustup.rs/)
-
-### Option 1: Full Platform with Desktop UI
+### 1) Install UI/dev prerequisites
 
 ```bash
-git clone https://github.com/Moetez-Fradi/AI-Minds-HTW.git
-cd AI-Minds-HTW
-./scripts/setup.sh
-cd ui && npm run tauri:dev
-```
-
-This will:
-1. Set up Python virtual environments for all backend services
-2. Install dependencies
-3. Start all backend services
-4. Launch the Tauri desktop overlay
-
-### Option 2: Web UI Only (Development)
-
-```bash
-git clone https://github.com/Moetez-Fradi/AI-Minds-HTW.git
-cd AI-Minds-HTW
 ./scripts/setup.sh --ui
-cd ui && npm run dev
 ```
 
-### Option 3: Individual Services
-
-Each service can be started independently:
+For full desktop prerequisites (Rust + Tauri system deps):
 
 ```bash
-# Retrieval Service
-cd backend/retrieval_service
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python main.py
-
-# Search Service
-cd backend/search_service
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python main.py
-
-# Organisation Service
-cd backend/organisation_service
-uv venv .venv && source .venv/bin/activate
-uv pip install -r requirements.txt
-python main.py
-
-# Knowledge Gap Service
-cd backend/knowledge_gap
-pip install -r requirements.txt
-uvicorn backend.knowledge_gap.app:app --reload
+./scripts/setup.sh
 ```
 
----
-
-## 📁 Project Structure
-
-```
-AI-Minds-HTW/
-├── backend/                      # All microservices
-│   ├── retrieval_service/        # Multimodal ingestion & embedding
-│   ├── search_service/           # LLM-powered semantic search
-│   ├── organisation_service/     # Intelligent file organization
-│   └── knowledge_gap/            # Knowledge gap detection
-├── ui/                           # Tauri + Next.js desktop interface
-│   ├── app/                      # Next.js pages
-│   ├── components/               # React components
-│   ├── lib/                      # API clients, state management
-│   └── src-tauri/                # Rust Tauri backend
-├── infrastructure/               # Shared observability layer
-│   └── observability/            # Logging, metrics, health checks
-├── data/                         # Seed data and test files
-└── scripts/                      # Setup and deployment scripts
-```
-
----
-
-## 📚 Documentation
-
-Detailed documentation is available for each component:
-
-- **[Retrieval Service](./backend/retrieval_service/README.md)** – Ingestion pipeline and embedding generation
-- **[Search Service](./backend/search_service/README.md)** – Semantic search with LLM explanations
-- **[Organisation Service](./backend/organisation_service/README.md)** – Automated file organization
-- **[Knowledge Gap Service](./backend/knowledge_gap/README.md)** – Knowledge gap detection
-- **[UI](./ui/README.md)** – Desktop overlay interface
-- **[Infrastructure](./infrastructure/README.md)** – Observability and monitoring
-
----
-
-## 🔧 Configuration
-
-### Environment Variables
-
-Each service can be configured via environment variables:
-
-**Retrieval Service:**
-```bash
-MONGO_URI=mongodb://localhost:27017
-QDRANT_URL=http://localhost:6663
-QDRANT_COLLECTION=multimodal_knowledge
-```
-
-**Search Service:**
-```bash
-LLM_BASE_URL=https://your-ngrok-url.ngrok.io
-LLM_MODEL=qwen3
-```
-
-**Organisation Service:**
-```bash
-MONGO_URI=mongodb://localhost:27017
-QDRANT_URL=http://xqdrant.moetezfradi.me
-LLM_BASE_URL=https://your-ngrok-url.ngrok.io
-```
-
-**Knowledge Gap Service:**
-```bash
-MONGO_URI=mongodb://localhost:27017
-DETECTION_INTERVAL_MINUTES=60
-```
-
-See individual service READMEs for complete configuration options.
-
----
-
-## 🛠️ Development
-
-### Running Tests
+### 2) Start backend services
 
 ```bash
-# Knowledge Gap Service tests
-cd backend/knowledge_gap
-pytest tests/
-
-# Add more test suites as they're created
+cd backend/retrieval_service && python main.py
+cd backend/organisation_service && python main.py
+cd backend/copilot_service && python main.py
+cd backend/search_service && python main.py
+cd backend/knowledge_gap && uvicorn app:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Code Style
+### 3) Start UI
 
-The project uses:
-- **Python**: Type hints, async/await, Pydantic models
-- **TypeScript**: Strict mode, React 19, Next.js 16
-- **Formatting**: Follow existing patterns in each service
+Web mode:
 
-### Adding a New Service
+```bash
+cd ui
+npm run dev
+```
 
-1. Create service directory in `backend/`
-2. Add `requirements.txt` and `README.md`
-3. Implement FastAPI app with lifespan management
-4. Import and use `infrastructure.observability.integration.setup_observability()`
-5. Add to `scripts/setup.sh`
+Desktop overlay:
 
----
+```bash
+cd ui
+npm run tauri:dev
+```
 
-## 🎯 Use Cases
+## LLM endpoint sharing (local host + ngrok)
 
-### Personal Knowledge Management
-- Ingest your notes, screenshots, PDFs, and bookmarks
-- Automatically organize by topic
-- Search across everything semantically
-- Find knowledge gaps in your understanding
+Services that call the LLM (`search`, `organisation`, `copilot`) use:
 
-### Research
-- Collect papers, images, and web pages
-- Build a similarity graph of concepts
-- Search by ideas, not keywords
-- Identify unexplored areas
+- `LLM_BASE_URL`
+- `LLM_MODEL` (default `qwen3:4b-thinking-2507-q4_K_M`)
 
-### Content Creation
-- Organize reference materials automatically
-- Find related content quickly
-- Get AI explanations for connections
-- Track incomplete projects
+Typical flow:
 
----
+1. Run your model server on a local machine.
+2. Expose it via ngrok (`https://...ngrok-free.app`).
+3. Point each service’s `LLM_BASE_URL` to that ngrok URL.
 
-## 🔗 Tech Stack
+This lets multiple workstations consume one local model host while preserving a local-first data architecture.
 
-### Backend
-- **FastAPI** – High-performance async Python web framework
-- **Motor** – Async MongoDB driver
-- **httpx** – Async HTTP client for Qdrant
-- **CLIP** (openai/clip-vit-base-patch32) – Multimodal embeddings
-- **Whisper** – Audio transcription
-- **BLIP** – Image captioning
-- **NetworkX** – Graph algorithms
-- **APScheduler** – Background task scheduling
+## Repository layout
 
-### Frontend
-- **Next.js 16** – React framework
-- **Tauri 2** – Rust-based desktop framework
-- **Zustand** – State management
-- **Sigma.js** – Graph visualization
-- **TailwindCSS** – Styling
+```text
+Moufida/
+├── backend/
+│   ├── retrieval_service/
+│   ├── organisation_service/
+│   ├── copilot_service/
+│   ├── search_service/
+│   └── knowledge_gap/
+├── infrastructure/
+│   └── observability/
+├── ui/
+├── scripts/
+└── data/
+```
 
-### Infrastructure
-- **MongoDB** – Document storage
-- **XQdrant** – Vector database with explainability
-- **Prometheus** – Metrics
-- **Grafana** – Dashboards (optional)
+## Validation and testing
 
----
+Common checks:
 
-## 🤝 Contributing
+```bash
+# UI
+cd ui && npm run build
+cd ui && npm run lint
 
-Contributions are welcome! Please:
+# Knowledge gap tests
+cd backend/knowledge_gap && pytest tests -q
+```
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+Service health examples:
 
----
+```bash
+curl http://127.0.0.1:8100/api/health
+curl http://127.0.0.1:8200/api/status
+curl http://127.0.0.1:8300/api/status
+curl http://127.0.0.1:8400/api/status
+curl http://127.0.0.1:8000/health
+```
 
-## 📄 License
+## Service documentation
 
-This project is part of the HTW Berlin AI-Minds initiative.
-
----
-
-## 🙏 Acknowledgments
-
-- **HTW Berlin** – Academic support and infrastructure
-- **OpenAI** – CLIP model for embeddings
-- **Alibaba DAMO Academy** – Qwen3 LLM
-- **Qdrant Team** – Vector database foundation (XQdrant fork)
-
----
-
-## 📧 Contact
-
-For questions or support, please open an issue on GitHub.
-
-**Built with ❤️ by the AI-Minds team at HTW Berlin**  
+- [Retrieval Service](backend/retrieval_service/README.md)
+- [Organisation Service](backend/organisation_service/README.md)
+- [Copilot Voice Service](backend/copilot_service/README.md)
+- [Search Service](backend/search_service/README.md)
+- [Knowledge Gap Service](backend/knowledge_gap/README.md)
+- [UI](ui/README.md)
+- [Infrastructure](infrastructure/README.md)

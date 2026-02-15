@@ -44,6 +44,7 @@ MODALITY_COLORS = {
     "pdf": "#FF8A65",      # orange
     "docx": "#BA68C8",     # purple
     "audio": "#FFD54F",    # amber
+    "video": "#7986CB",    # indigo
     "html": "#F06292",     # pink
     "webpage": "#F06292",  # pink (same as html)
 }
@@ -53,7 +54,8 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tiff"}
 TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".log"}
 PDF_EXTENSIONS = {".pdf"}
 DOCX_EXTENSIONS = {".docx"}
-AUDIO_EXTENSIONS = {".mp3", ".wav", ".flac", ".ogg", ".m4a", ".webm"}
+AUDIO_EXTENSIONS = {".mp3", ".wav", ".flac", ".ogg", ".m4a"}
+VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}
 HTML_EXTENSIONS = {".html", ".htm"}
 
 ALL_EXTENSIONS = (
@@ -62,6 +64,7 @@ ALL_EXTENSIONS = (
     | PDF_EXTENSIONS
     | DOCX_EXTENSIONS
     | AUDIO_EXTENSIONS
+    | VIDEO_EXTENSIONS
     | HTML_EXTENSIONS
 )
 

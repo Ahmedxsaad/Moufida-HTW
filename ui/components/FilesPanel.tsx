@@ -150,6 +150,11 @@ export default function FilesPanel() {
     return Array.from(types).sort();
   }, [files]);
 
+  const quickFilterTypes = useMemo(
+    () => ["video", "image", "audio"].filter((type) => fileTypes.includes(type)),
+    [fileTypes],
+  );
+
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
       setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
@@ -357,6 +362,34 @@ export default function FilesPanel() {
           </button>
         </div>
       </div>
+
+      {quickFilterTypes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setTypeFilter("all")}
+            className={`rounded-full border px-2.5 py-1 text-[11px] transition cursor-pointer ${
+              typeFilter === "all"
+                ? "border-purple-400/60 bg-purple-500/20 text-purple-200"
+                : "border-white/10 bg-white/5 text-gray-400 hover:text-white"
+            }`}
+          >
+            All
+          </button>
+          {quickFilterTypes.map((type) => (
+            <button
+              key={type}
+              onClick={() => setTypeFilter(type)}
+              className={`rounded-full border px-2.5 py-1 text-[11px] capitalize transition cursor-pointer ${
+                typeFilter === type
+                  ? "border-purple-400/60 bg-purple-500/20 text-purple-200"
+                  : "border-white/10 bg-white/5 text-gray-400 hover:text-white"
+              }`}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Sort bar (list view) */}
       {viewMode === "list" && (

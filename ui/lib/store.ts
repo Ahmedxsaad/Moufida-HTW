@@ -162,12 +162,16 @@ interface UISettingsState {
   animSpeed: number;
   enableBlur: boolean;
   enableAnimations: boolean;
+  humanInLoopEnabled: boolean;
+  overlayHotkeys: string;
   llmBaseUrl: string;
   llmModel: string;
   setOverlayOpacity: (value: number) => void;
   setAnimSpeed: (value: number) => void;
   setEnableBlur: (value: boolean) => void;
   setEnableAnimations: (value: boolean) => void;
+  setHumanInLoopEnabled: (value: boolean) => void;
+  setOverlayHotkeys: (value: string) => void;
   setLlmBaseUrl: (value: string) => void;
   setLlmModel: (value: string) => void;
   resetSettings: () => void;
@@ -180,12 +184,16 @@ export const useUISettingsStore = create<UISettingsState>()(
       animSpeed: 250,
       enableBlur: true,
       enableAnimations: true,
+      humanInLoopEnabled: true,
+      overlayHotkeys: "Ctrl+Space, Ctrl+Shift+Space, F8",
       llmBaseUrl: "https://a34b-196-179-209-90.ngrok-free.app",
       llmModel: "qwen3:4b-thinking-2507-q4_K_M",
       setOverlayOpacity: (overlayOpacity) => set({ overlayOpacity }),
       setAnimSpeed: (animSpeed) => set({ animSpeed }),
       setEnableBlur: (enableBlur) => set({ enableBlur }),
       setEnableAnimations: (enableAnimations) => set({ enableAnimations }),
+      setHumanInLoopEnabled: (humanInLoopEnabled) => set({ humanInLoopEnabled }),
+      setOverlayHotkeys: (overlayHotkeys) => set({ overlayHotkeys }),
       setLlmBaseUrl: (llmBaseUrl) => set({ llmBaseUrl }),
       setLlmModel: (llmModel) => set({ llmModel }),
       resetSettings: () =>
@@ -194,6 +202,8 @@ export const useUISettingsStore = create<UISettingsState>()(
           animSpeed: 250,
           enableBlur: true,
           enableAnimations: true,
+          humanInLoopEnabled: true,
+          overlayHotkeys: "Ctrl+Space, Ctrl+Shift+Space, F8",
           llmBaseUrl: "https://a34b-196-179-209-90.ngrok-free.app",
           llmModel: "qwen3:4b-thinking-2507-q4_K_M",
         }),

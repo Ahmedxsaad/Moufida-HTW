@@ -12,6 +12,7 @@ from config.settings import (
     PDF_EXTENSIONS,
     DOCX_EXTENSIONS,
     AUDIO_EXTENSIONS,
+    VIDEO_EXTENSIONS,
     HTML_EXTENSIONS,
     ALL_EXTENSIONS,
 )
@@ -44,6 +45,10 @@ def process_file(path: Path) -> Optional[ProcessedDocument]:
     if ext in AUDIO_EXTENSIONS:
         from processors.audio import process_audio
         return process_audio(path)
+
+    if ext in VIDEO_EXTENSIONS:
+        from processors.video import process_video
+        return process_video(path)
 
     if ext in HTML_EXTENSIONS:
         from processors.html import process_html
