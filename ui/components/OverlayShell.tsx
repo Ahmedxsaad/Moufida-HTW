@@ -5,7 +5,7 @@
 
 import { useEffect, useCallback } from "react";
 import { X } from "lucide-react";
-import { useUIStore, useBackendStore } from "@/lib/store";
+import { useUIStore, useBackendStore, useUISettingsStore } from "@/lib/store";
 import { connectWebSocket, disconnectWebSocket } from "@/lib/ws";
 import { fetchStatus, fetchFiles } from "@/lib/api";
 import { useClickThrough, useHideOverlay } from "@/lib/tauri";
@@ -41,6 +41,7 @@ export default function OverlayShell() {
   const { activePanel, setActivePanel, hideAllPanels } = useUIStore();
   const { enableCursor, disableCursor } = useClickThrough();
   const hideOverlay = useHideOverlay();
+  const { overlayOpacity, enableBlur, enableAnimations, animSpeed } = useUISettingsStore();
 
   // Connect WebSocket + poll backend status on mount
   useEffect(() => {
@@ -122,14 +123,13 @@ export default function OverlayShell() {
       onMouseEnter={enableCursor}
       onMouseLeave={disableCursor}
     >
-      {/* Animated background grid */}
-      <div className="fixed inset-0 bg-grid pointer-events-none" />
-
-      {/* Gradient accents */}
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-[#76b900]/10 blur-[120px]" />
-        <div className="absolute -right-40 -bottom-40 h-96 w-96 rounded-full bg-cyan-500/5 blur-[120px]" />
-      </div>
+      {/* Gradient accents — only visible when a panel is open */}
+      {activePanel && (
+        <div className="pointer-events-none fixed inset-0" style={{ opacity: overlayOpacity / 100 }}>
+          <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-[#76b900]/10 blur-[120px]" />
+          <div className="absolute -right-40 -bottom-40 h-96 w-96 rounded-full bg-cyan-500/5 blur-[120px]" />
+        </div>
+      )}
 
       {/* Center content when no panel is open */}
       {!activePanel && (
@@ -162,20 +162,28 @@ export default function OverlayShell() {
         <div onMouseEnter={enableCursor} onMouseLeave={disableCursor}>
           {/* Backdrop — click to close */}
           <div
-            className="fixed inset-0 z-[80] bg-black/30 transition-opacity"
+            className="fixed inset-0 z-[80] transition-opacity"
+            style={{ backgroundColor: `rgba(0, 0, 0, ${(overlayOpacity / 100) * 0.4})` }}
             onClick={() => setActivePanel(null)}
             aria-hidden
           />
 
           {/* Panel card */}
           <aside
-            className={`panel-enter fixed z-[90] flex flex-col
+            className={`${enableAnimations ? 'panel-enter' : ''} fixed z-[90] flex flex-col
               ${side === "left" ? "left-4" : side === "center" ? "left-4 right-4" : "right-4"}
               top-20 bottom-14
               ${side === "center" ? "w-auto" : "w-full max-w-md"}
-              rounded-2xl border border-white/10 bg-[#0a0a0a]/90 backdrop-blur-xl
+              rounded-2xl border border-white/10
               shadow-[0_0_40px_rgba(118,185,0,0.08)]
               overflow-hidden`}
+            style={{
+              backgroundColor: 'rgba(10, 10, 10, 0.92)',
+              opacity: overlayOpacity / 100,
+              backdropFilter: enableBlur ? 'blur(24px)' : 'none',
+              WebkitBackdropFilter: enableBlur ? 'blur(24px)' : 'none',
+              animationDuration: enableAnimations ? `${animSpeed}ms` : '0ms',
+            }}
             role="dialog"
             aria-label={`${activePanel} panel`}
           >

@@ -27,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} ${spaceGrotesk.variable} antialiased`}>
+    <html lang="en" style={{ background: 'transparent' }}>
+      <body className={`${inter.variable} ${spaceGrotesk.variable} antialiased`} style={{ background: 'transparent' }}>
         {children}
       </body>
     </html>
