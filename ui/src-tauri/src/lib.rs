@@ -1,6 +1,9 @@
 use tauri::Manager;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+#[cfg(target_os = "linux")]
+use webkit2gtk::PermissionRequestExt;
+
 /// Called from JS to enable/disable click-through on the overlay.
 #[tauri::command]
 fn set_ignore_cursor(window: tauri::Window, ignore: bool) {
@@ -44,6 +47,30 @@ pub fn run() {
                         .level(log::LevelFilter::Info)
                         .build(),
                 )?;
+            }
+
+            // Grant microphone (getUserMedia) permission on Linux/WebKitGTK
+            #[cfg(target_os = "linux")]
+            {
+                if let Some(window) = _app.get_webview_window("overlay") {
+                    window.with_webview(|wv| {
+                        use webkit2gtk::{WebViewExt, SettingsExt};
+                        let webview = wv.inner();
+
+                        // Enable media stream (getUserMedia) in WebKit settings
+                        if let Some(settings) = webview.settings() {
+                            settings.set_enable_media_stream(true);
+                            settings.set_enable_mediasource(true);
+                            settings.set_enable_webaudio(true);
+                        }
+
+                        // Auto-grant all permission requests (mic, camera, etc.)
+                        webview.connect_permission_request(|_wv, req| {
+                            req.allow();
+                            true
+                        });
+                    }).ok();
+                }
             }
 
             let shortcuts = _app.handle().global_shortcut();

@@ -1,7 +1,7 @@
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
-from .service import run_gap_detection
-from .config import config
+from service import run_gap_detection
+from kg_config import config
 import logging
 
 logger = logging.getLogger(__name__)

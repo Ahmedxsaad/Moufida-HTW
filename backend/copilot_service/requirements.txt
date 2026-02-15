@@ -1,0 +1,17 @@
+# ── Core ──────────────────────────────────────────────────────────────
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.0
+
+# ── HTTP client (for LLM calls) ──────────────────────────────────────
+httpx>=0.27
+
+# ── TTS — Piper ──────────────────────────────────────────────────────
+piper-tts>=1.2
+
+# ── STT — faster-whisper (CTranslate2 Whisper) ──────────────────────
+faster-whisper>=1.0
+
+# ── Audio handling ────────────────────────────────────────────────────
+python-multipart>=0.0.9    # for FastAPI file uploads
+numpy>=1.26

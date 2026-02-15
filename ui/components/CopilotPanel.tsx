@@ -4,7 +4,7 @@
 // ============================================================
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Square, Trash2, MessageSquare, Sparkles, Copy, Check, Plus } from "lucide-react";
+import { Send, Square, Trash2, MessageSquare, Sparkles, Copy, Check, Plus, Mic, MicOff, Volume2, VolumeX, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useCopilotStore, useBackendStore, useUISettingsStore } from "@/lib/store";
@@ -19,6 +19,9 @@ import {
   listConversations,
   createConversation,
   renameConversation,
+  copilotSTT,
+  copilotTTS,
+  copilotChat,
 } from "@/lib/api";
 import type { CopilotMessage, SearchResult, ChatConversationSummary } from "@/lib/types";
 
@@ -180,6 +183,16 @@ export default function CopilotPanel() {
   const streamAbortRef = useRef<AbortController | null>(null);
   const userCancelledRef = useRef(false);
   const bootstrapDoneRef = useRef(false);
+
+  // ── Voice state ──────────────────────────────────────────────
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [ttsEnabled, setTtsEnabled] = useState(true);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const refreshConversations = useCallback(async () => {
     const list = await listConversations(100);
@@ -454,6 +467,157 @@ export default function CopilotPanel() {
     }
   }, [activeConversationId, conversationTitle, refreshConversations]);
 
+  // ── Voice: speak assistant reply via TTS ─────────────────────
+  const speakText = useCallback(async (text: string) => {
+    if (!ttsEnabled) return;
+    // Stop any playing audio
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current = null;
+    }
+    setIsSpeaking(true);
+    setVoiceError(null);
+    try {
+      const audioBlob = await copilotTTS(text);
+      const url = URL.createObjectURL(audioBlob);
+      const audio = new Audio(url);
+      ttsAudioRef.current = audio;
+      audio.onended = () => {
+        setIsSpeaking(false);
+        URL.revokeObjectURL(url);
+        ttsAudioRef.current = null;
+      };
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        URL.revokeObjectURL(url);
+        ttsAudioRef.current = null;
+      };
+      await audio.play();
+    } catch (e) {
+      setIsSpeaking(false);
+      setVoiceError("TTS unavailable — is the copilot service running?");
+      setTimeout(() => setVoiceError(null), 4000);
+    }
+  }, [ttsEnabled]);
+
+  const stopSpeaking = useCallback(() => {
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current = null;
+    }
+    setIsSpeaking(false);
+  }, []);
+
+  // ── Voice: record → STT → send → TTS ────────────────────────
+  const startRecording = useCallback(async () => {
+    setVoiceError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream, {
+        mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : "audio/webm",
+      });
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        // Stop all tracks to release the mic
+        stream.getTracks().forEach((t) => t.stop());
+
+        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        if (audioBlob.size < 100) {
+          setVoiceError("Recording too short");
+          setTimeout(() => setVoiceError(null), 3000);
+          return;
+        }
+
+        // Transcribe
+        setIsTranscribing(true);
+        try {
+          const transcribedText = await copilotSTT(audioBlob);
+          setIsTranscribing(false);
+
+          if (!transcribedText.trim()) {
+            setVoiceError("Could not understand speech");
+            setTimeout(() => setVoiceError(null), 3000);
+            return;
+          }
+
+          // Send the transcribed message through the normal chat flow
+          // and then TTS the response
+          const userMsg: CopilotMessage = {
+            id: uid(),
+            role: "user",
+            content: transcribedText.trim(),
+            timestamp: Date.now(),
+          };
+          addMessage(userMsg);
+          await persistMessage(userMsg);
+          setIsTyping(true);
+
+          // Use the copilot service LLM chat for voice (simpler, no RAG needed)
+          try {
+            const history = messages.slice(-10).map((m) => ({
+              role: m.role,
+              content: m.content,
+            }));
+            const reply = await copilotChat(transcribedText.trim(), history);
+
+            if (reply.trim()) {
+              const assistantMsg: CopilotMessage = {
+                id: uid(),
+                role: "assistant",
+                content: reply,
+                timestamp: Date.now(),
+              };
+              addMessage(assistantMsg);
+              await persistMessage(assistantMsg);
+
+              // Speak the reply
+              await speakText(reply);
+            }
+          } catch {
+            // Fall back to the existing RAG pipeline
+            await sendMessage(transcribedText.trim());
+          }
+        } catch (e) {
+          setIsTranscribing(false);
+          setVoiceError("STT failed — is the copilot service running?");
+          setTimeout(() => setVoiceError(null), 4000);
+        } finally {
+          setIsTyping(false);
+        }
+      };
+
+      mediaRecorderRef.current = mediaRecorder;
+      mediaRecorder.start();
+      setIsRecording(true);
+    } catch (e) {
+      setVoiceError("Microphone access denied");
+      setTimeout(() => setVoiceError(null), 4000);
+    }
+  }, [addMessage, messages, persistMessage, sendMessage, speakText]);
+
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    mediaRecorderRef.current = null;
+    setIsRecording(false);
+  }, []);
+
+  const toggleRecording = useCallback(() => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      startRecording();
+    }
+  }, [isRecording, startRecording, stopRecording]);
+
   return (
     <div className="flex h-full flex-col bg-gradient-to-b from-transparent to-purple-950/5">
       {/* Header with elegant styling */}
@@ -607,14 +771,74 @@ export default function CopilotPanel() {
         }}
         className="mt-4 pt-4 border-t border-purple-500/10"
       >
-        <div className="flex items-center gap-3">
+        {/* Voice error / status bar */}
+        {(voiceError || isTranscribing) && (
+          <div className={`mb-2 rounded-lg px-3 py-1.5 text-xs font-medium ${
+            voiceError
+              ? "bg-red-500/10 border border-red-400/20 text-red-400"
+              : "bg-purple-500/10 border border-purple-400/20 text-purple-300"
+          }`}>
+            {voiceError || "Transcribing…"}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2">
+          {/* TTS toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              if (isSpeaking) stopSpeaking();
+              setTtsEnabled(!ttsEnabled);
+            }}
+            className={`rounded-xl p-3 transition-all duration-200 border cursor-pointer ${
+              ttsEnabled
+                ? "border-purple-400/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20"
+                : "border-white/10 bg-white/[0.03] text-gray-500 hover:bg-white/[0.06]"
+            }`}
+            aria-label={ttsEnabled ? "Disable TTS" : "Enable TTS"}
+            title={ttsEnabled ? "TTS on — click to mute" : "TTS off — click to enable"}
+          >
+            {isSpeaking ? (
+              <Volume2 size={18} className="animate-pulse" />
+            ) : ttsEnabled ? (
+              <Volume2 size={18} />
+            ) : (
+              <VolumeX size={18} />
+            )}
+          </button>
+
+          {/* Mic / voice input button */}
+          <button
+            type="button"
+            onClick={toggleRecording}
+            disabled={isTranscribing || isTyping}
+            className={`rounded-xl p-3 transition-all duration-200 border cursor-pointer ${
+              isRecording
+                ? "border-red-500/50 bg-red-500/20 text-red-300 hover:bg-red-500/30 animate-pulse"
+                : isTranscribing
+                ? "border-yellow-500/30 bg-yellow-500/10 text-yellow-300"
+                : "border-purple-400/20 bg-white/[0.05] text-gray-300 hover:border-purple-400/40 hover:bg-purple-500/10 hover:text-purple-300"
+            } disabled:opacity-30 disabled:hover:scale-100`}
+            aria-label={isRecording ? "Stop recording" : "Start voice input"}
+            title={isRecording ? "Stop recording" : "Hold to speak"}
+          >
+            {isTranscribing ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : isRecording ? (
+              <MicOff size={18} />
+            ) : (
+              <Mic size={18} />
+            )}
+          </button>
+
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about your files…"
+            placeholder={isRecording ? "Recording…" : "Ask about your files…"}
             className="flex-1 rounded-xl border border-purple-400/20 bg-white/[0.05] px-4 py-3 text-sm text-white
                        placeholder-gray-500 outline-none transition-all duration-200 focus:border-purple-400/50 focus:bg-white/[0.08]
                        backdrop-blur-sm shadow-inner"
+            disabled={isRecording}
           />
           {isStreaming ? (
             <button

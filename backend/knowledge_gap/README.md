@@ -47,10 +47,11 @@ backend/knowledge_gap/
    pip install fastapi uvicorn apscheduler motor pydantic
    ```
 3. Start the service:
+   ```bash
+   cd backend/knowledge_gap
+   uvicorn app:app --reload --port 8001
    ```
-   uvicorn backend.knowledge_gap.app:app --reload
-   ```
-4. Access the API docs at `http://localhost:8000/docs`
+4. Access the API docs at `http://localhost:8001/docs`
 
 ## Configuration
 

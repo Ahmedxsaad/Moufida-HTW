@@ -17,7 +17,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "COPP — AI Workspace",
+  title: "COPP AI Workspace",
   description: "Secure, beautiful desktop AI workspace. Local-first privacy with enterprise-grade performance.",
 };
 

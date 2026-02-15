@@ -1,7 +1,12 @@
 from fastapi import APIRouter, HTTPException
-from .service import get_gaps, get_gap_by_id, resolve_gap
-from .schema import KnowledgeGap
 from typing import List
+
+try:
+    from knowledge_gap.service import get_gaps, get_gap_by_id, resolve_gap
+    from knowledge_gap.schema import KnowledgeGap
+except ImportError:
+    from service import get_gaps, get_gap_by_id, resolve_gap
+    from schema import KnowledgeGap
 
 router = APIRouter()
 

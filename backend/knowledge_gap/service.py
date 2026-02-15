@@ -1,10 +1,17 @@
 import datetime as dt
 from typing import List, Dict, Any
-from .config import config
-from .models import KnowledgeGapMongo
-from .schema import KnowledgeGapCreate
 from uuid import uuid4
-from storage import mongo
+
+try:
+    from knowledge_gap.kg_config import config
+    from knowledge_gap.models import KnowledgeGapMongo
+    from knowledge_gap.schema import KnowledgeGapCreate
+    from knowledge_gap.storage import mongo
+except ImportError:
+    from kg_config import config
+    from models import KnowledgeGapMongo
+    from schema import KnowledgeGapCreate
+    from storage import mongo
 
 # --- Topic Sparsity Detection ---
 def detect_topic_sparsity(topics: List[Dict], dominant_topics: List[str]) -> List[KnowledgeGapCreate]:

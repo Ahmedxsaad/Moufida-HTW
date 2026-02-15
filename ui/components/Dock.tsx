@@ -10,6 +10,9 @@ import {
   FolderOpen,
   BarChart3,
   Settings,
+  Lightbulb,
+  Search,
+  FolderTree,
 } from "lucide-react";
 import { useUIStore } from "@/lib/store";
 import type { PanelId } from "@/lib/types";
@@ -17,8 +20,11 @@ import type { PanelId } from "@/lib/types";
 const ITEMS: { id: PanelId; label: string; Icon: React.ElementType }[] = [
   { id: "agents", label: "Agents", Icon: Bot },
   { id: "copilot", label: "Copilot", Icon: MessageSquare },
+  { id: "search", label: "Search", Icon: Search },
   { id: "files", label: "Files", Icon: FolderOpen },
+  { id: "organise", label: "Organise", Icon: FolderTree },
   { id: "graph", label: "Graph", Icon: BarChart3 },
+  { id: "insights", label: "Insights", Icon: Lightbulb },
   { id: "settings", label: "Settings", Icon: Settings },
 ];
 

@@ -37,6 +37,20 @@ from scheduler import start_scheduler, shutdown_scheduler
 from infrastructure.observability.integration import setup_observability
 from infrastructure.observability.logging import setup_logging, get_logger
 from infrastructure.observability.config import ObservabilityConfig
+# Import knowledge gap router
+try:
+    _backend_dir = str(Path(__file__).resolve().parent.parent)
+    _kg_dir = str(Path(__file__).resolve().parent.parent / "knowledge_gap")
+    if _backend_dir not in sys.path:
+        sys.path.insert(0, _backend_dir)
+    if _kg_dir not in sys.path:
+        sys.path.insert(0, _kg_dir)
+    from knowledge_gap.router import router as kg_router
+    _has_knowledge_gap = True
+except ImportError as exc:
+    _has_knowledge_gap = False
+    import traceback
+    traceback.print_exc()
 
 _obs_config = ObservabilityConfig.from_env(service_name="retrieval_service")
 setup_logging(_obs_config)
@@ -162,6 +176,10 @@ app.add_middleware(
 )
 
 app.include_router(router, prefix="/api")
+
+if _has_knowledge_gap:
+    app.include_router(kg_router, prefix="/api")
+    logger.info("Knowledge gap routes loaded.")
 
 
 # ── Convenience endpoint to refresh the watcher after config changes ──

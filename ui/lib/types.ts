@@ -1,6 +1,6 @@
 // ─── Panel & UI Types ────────────────────────────────────────
 
-export type PanelId = "copilot" | "graph" | "files" | "agents" | "settings" | "digest";
+export type PanelId = "copilot" | "graph" | "files" | "agents" | "settings" | "digest" | "insights" | "search" | "organise";
 
 // ─── Core Memory/Graph Types ─────────────────────────────────
 
@@ -93,6 +93,65 @@ export interface SearchResult {
   payload: Record<string, unknown>;
   explanation?: string;
 }
+
+// ─── Search Service Types ────────────────────────────────────
+
+export interface SearchServiceResult {
+  qdrant_id: number;
+  score: number;
+  file_path: string;
+  file_type: string;
+  summary?: string;
+  ingested_at?: string;
+  score_explanation?: Record<string, unknown>;
+  explanation?: string;
+}
+
+export interface SearchServiceResponse {
+  query: string;
+  results: SearchServiceResult[];
+  count: number;
+  execution_time_ms?: number;
+  reformulated_query?: string;
+  analysis?: Record<string, unknown>;
+}
+
+// ─── Organisation Service Types ──────────────────────────────
+
+export interface OrganiseAction {
+  action: string;
+  source: string;
+  destination?: string;
+  reason?: string;
+}
+
+/** Dry-run response from the organiser */
+export interface OrganiseDryRunResult {
+  status: "dry_run";
+  interpreted_criteria: string;
+  custom_description?: string;
+  proposed_structure: Record<string, string[]>; // folder → file list
+  total_files: number;
+  total_folders: number;
+  explanation: string;
+}
+
+/** Applied response from the organiser */
+export interface OrganiseAppliedResult {
+  status: "applied";
+  interpreted_criteria: string;
+  folders_created: string[];
+  files_moved: number;
+  db_updated: boolean;
+  details: Array<{
+    old_path: string;
+    new_path: string;
+    folder: string;
+    explanation: string;
+  }>;
+}
+
+export type OrganiseResult = OrganiseDryRunResult | OrganiseAppliedResult | { error: string };
 
 // ─── WebSocket Event Types ───────────────────────────────────
 

@@ -7,9 +7,15 @@ import type {
   CopilotMessage,
   ChatConversation,
   ChatConversationSummary,
+  SearchServiceResult,
+  SearchServiceResponse,
+  OrganiseResult,
 } from "./types";
 
 const API = "http://127.0.0.1:8100/api";
+const SEARCH_API = "http://127.0.0.1:8400/api";
+const ORG_API = "http://127.0.0.1:8200/api";
+const COPILOT_API = "http://127.0.0.1:8300/api";
 const DEFAULT_LLM_BASE_URL = process.env.NEXT_PUBLIC_LLM_BASE_URL || "https://a34b-196-179-209-90.ngrok-free.app";
 const DEFAULT_LLM_MODEL = process.env.NEXT_PUBLIC_LLM_MODEL || "qwen3:4b-thinking-2507-q4_K_M";
 
@@ -19,6 +25,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   if (!res.ok) throw new Error(`API ${res.status}: ${res.statusText}`);
+  return res.json();
+}
+
+async function searchRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${SEARCH_API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  if (!res.ok) throw new Error(`Search API ${res.status}: ${res.statusText}`);
+  return res.json();
+}
+
+async function orgRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${ORG_API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  if (!res.ok) throw new Error(`Org API ${res.status}: ${res.statusText}`);
   return res.json();
 }
 
@@ -500,4 +524,199 @@ export async function fetchDigestByWeek(weekStart: string): Promise<WeeklyDigest
 
 export async function generateDigest(): Promise<WeeklyDigest> {
   return request<WeeklyDigest>("/weekly-digest/generate", { method: "POST" });
+}
+
+// ─── Knowledge Gaps ───────────────────────────────────────────
+
+export interface KnowledgeGap {
+  id: string;
+  topic_name: string;
+  gap_type: string;
+  description: string;
+  severity_score: number;
+  supporting_memory_ids: string[];
+  created_at: string;
+  resolved: boolean;
+}
+
+export async function fetchKnowledgeGaps(): Promise<KnowledgeGap[]> {
+  return request<KnowledgeGap[]>("/knowledge-gaps");
+}
+
+export async function fetchHighSeverityGaps(): Promise<KnowledgeGap[]> {
+  return request<KnowledgeGap[]>("/knowledge-gaps/high-severity");
+}
+
+export async function resolveKnowledgeGap(gapId: string): Promise<void> {
+  await request(`/knowledge-gaps/${gapId}/resolve`, { method: "POST" });
+}
+
+// ─── Search Service (port 8400) ───────────────────────────────
+
+export async function searchServiceSearch(
+  query: string,
+  options?: { limit?: number; file_type?: string; score_threshold?: number; with_explanation?: boolean }
+): Promise<SearchServiceResponse> {
+  return searchRequest<SearchServiceResponse>("/search", {
+    method: "POST",
+    body: JSON.stringify({
+      query,
+      limit: options?.limit ?? 20,
+      file_type: options?.file_type,
+      score_threshold: options?.score_threshold,
+      with_explanation: options?.with_explanation ?? false,
+    }),
+  });
+}
+
+export async function searchServiceAgentSearch(
+  query: string,
+  options?: { limit?: number; file_type?: string; score_threshold?: number }
+): Promise<SearchServiceResponse> {
+  return searchRequest<SearchServiceResponse>("/agent/search", {
+    method: "POST",
+    body: JSON.stringify({
+      query,
+      limit: options?.limit ?? 20,
+      file_type: options?.file_type,
+      score_threshold: options?.score_threshold,
+      explain: true,
+    }),
+  });
+}
+
+export async function searchServiceSimilar(
+  qdrantId: number,
+  limit = 10
+): Promise<{ results: SearchServiceResult[]; count: number }> {
+  return searchRequest(`/search/similar/${qdrantId}?limit=${limit}`);
+}
+
+export async function searchServiceStatus(): Promise<{
+  status: string;
+  qdrant_connected: boolean;
+  mongodb_connected: boolean;
+  collection_exists: boolean;
+  total_documents: number;
+}> {
+  return searchRequest("/status");
+}
+
+export async function searchServiceStats(): Promise<Record<string, unknown>> {
+  return searchRequest("/stats");
+}
+
+export async function searchServiceDocuments(
+  options?: { limit?: number; skip?: number; file_type?: string }
+): Promise<{ documents: Record<string, unknown>[]; count: number }> {
+  const params = new URLSearchParams();
+  if (options?.limit) params.set("limit", String(options.limit));
+  if (options?.skip) params.set("skip", String(options.skip));
+  if (options?.file_type) params.set("file_type", options.file_type);
+  return searchRequest(`/documents?${params}`);
+}
+
+// ─── Organisation Service (port 8200) ─────────────────────────
+
+export async function organiseFiles(
+  query: string,
+  rootDirectory: string,
+  dryRun = true
+): Promise<OrganiseResult> {
+  return orgRequest<OrganiseResult>("/organise", {
+    method: "POST",
+    body: JSON.stringify({ query, root_directory: rootDirectory, dry_run: dryRun }),
+  });
+}
+
+export async function confirmOrganise(
+  query: string,
+  rootDirectory: string
+): Promise<OrganiseResult> {
+  return orgRequest<OrganiseResult>("/organise/confirm", {
+    method: "POST",
+    body: JSON.stringify({ query, root_directory: rootDirectory }),
+  });
+}
+
+export async function orgServiceStatus(): Promise<{
+  service: string;
+  qdrant_reachable: boolean;
+  points_in_qdrant: number | null;
+  mongo_reachable: boolean;
+}> {
+  return orgRequest("/status");
+}
+
+export async function orgServiceMetadata(
+  options?: { skip?: number; limit?: number }
+): Promise<{ count: number; metadata: Record<string, unknown>[] }> {
+  const params = new URLSearchParams();
+  if (options?.skip) params.set("skip", String(options.skip));
+  if (options?.limit) params.set("limit", String(options.limit));
+  return orgRequest(`/metadata?${params}`);
+}
+
+export async function orgServiceDirMetadata(
+  rootDirectory: string
+): Promise<{ count: number; metadata: Record<string, unknown>[] }> {
+  return orgRequest(`/metadata/directory?root_directory=${encodeURIComponent(rootDirectory)}`);
+}
+
+// ─── Copilot Voice Service (port 8300) ────────────────────────
+
+async function copilotRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${COPILOT_API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  if (!res.ok) throw new Error(`Copilot API ${res.status}: ${res.statusText}`);
+  return res.json();
+}
+
+/** Send audio to the copilot STT endpoint and get transcribed text back. */
+export async function copilotSTT(audioBlob: Blob): Promise<string> {
+  const formData = new FormData();
+  formData.append("audio", audioBlob, "recording.webm");
+
+  const res = await fetch(`${COPILOT_API}/stt`, {
+    method: "POST",
+    body: formData,
+    // No Content-Type header — browser sets multipart boundary automatically
+  });
+  if (!res.ok) throw new Error(`STT ${res.status}: ${res.statusText}`);
+  const data = await res.json();
+  return data.text || "";
+}
+
+/** Send text to the copilot TTS endpoint and get a playable audio Blob back. */
+export async function copilotTTS(text: string): Promise<Blob> {
+  const res = await fetch(`${COPILOT_API}/tts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error(`TTS ${res.status}: ${res.statusText}`);
+  return res.blob();
+}
+
+/** Chat with the copilot LLM (text only, no streaming). */
+export async function copilotChat(
+  message: string,
+  history: { role: string; content: string }[] = [],
+): Promise<string> {
+  const data = await copilotRequest<{ reply: string }>("/chat", {
+    method: "POST",
+    body: JSON.stringify({ message, history }),
+  });
+  return data.reply;
+}
+
+/** Health check for the copilot voice service. */
+export async function copilotServiceStatus(): Promise<{
+  service: string;
+  piper_tts_ready: boolean;
+  whisper_stt_ready: boolean;
+}> {
+  return copilotRequest("/status");
 }
