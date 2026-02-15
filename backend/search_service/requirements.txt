@@ -16,3 +16,7 @@ numpy>=1.24
 # ── Storage ───────────────────────────────────────────────────────────
 motor>=3.4                     # MongoDB async driver
 pymongo>=4.6                   # MongoDB sync (for connection testing)
+
+# ── Observability ─────────────────────────────────────────────────────
+prometheus-client>=0.20
+

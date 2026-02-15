@@ -1,0 +1,208 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "COPP Platform Observability Dashboard",
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "title": "API Request Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(copp_http_requests_total[5m])) by (endpoint)",
+          "legendFormat": "{{ endpoint }}"
+        }
+      ]
+    },
+    {
+      "title": "API Latency (p50 / p95 / p99)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(copp_http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p50 {{ endpoint }}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(copp_http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p95 {{ endpoint }}"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(copp_http_request_duration_seconds_bucket[5m])) by (le, endpoint))",
+          "legendFormat": "p99 {{ endpoint }}"
+        }
+      ]
+    },
+    {
+      "title": "LLM Call Latency",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(copp_llm_call_duration_seconds_bucket[5m])) by (le, operation))",
+          "legendFormat": "p95 {{ operation }}"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(copp_llm_call_duration_seconds_bucket[5m])) by (le, operation))",
+          "legendFormat": "p50 {{ operation }}"
+        }
+      ]
+    },
+    {
+      "title": "Embedding Generation Latency",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(copp_embedding_duration_seconds_bucket[5m])) by (le, modality))",
+          "legendFormat": "p95 {{ modality }}"
+        },
+        {
+          "expr": "rate(copp_embeddings_generated_total[5m])",
+          "legendFormat": "rate {{ modality }}"
+        }
+      ]
+    },
+    {
+      "title": "Qdrant Query Latency",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(copp_qdrant_query_duration_seconds_bucket[5m])) by (le, operation))",
+          "legendFormat": "p95 {{ operation }}"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(copp_qdrant_query_duration_seconds_bucket[5m])) by (le, operation))",
+          "legendFormat": "p50 {{ operation }}"
+        }
+      ]
+    },
+    {
+      "title": "Retrieval Pipeline Latency",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(copp_retrieval_duration_seconds_bucket[5m])) by (le, operation))",
+          "legendFormat": "p95 {{ operation }}"
+        }
+      ]
+    },
+    {
+      "title": "Background Job Duration",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 24 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(copp_background_job_duration_seconds_bucket[5m])) by (le, job_name))",
+          "legendFormat": "p95 {{ job_name }}"
+        }
+      ]
+    },
+    {
+      "title": "Error Rate by Type",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 24 },
+      "targets": [
+        {
+          "expr": "sum(rate(copp_errors_total[5m])) by (error_type, component)",
+          "legendFormat": "{{ error_type }} ({{ component }})"
+        }
+      ]
+    },
+    {
+      "title": "Active Memory Count",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 32 },
+      "targets": [
+        {
+          "expr": "copp_active_memory_count",
+          "legendFormat": "Memories"
+        }
+      ]
+    },
+    {
+      "title": "Knowledge Gap Count",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 32 },
+      "targets": [
+        {
+          "expr": "copp_knowledge_gap_count",
+          "legendFormat": "Gaps"
+        }
+      ]
+    },
+    {
+      "title": "Weekly Digest Count",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 32 },
+      "targets": [
+        {
+          "expr": "copp_digest_count",
+          "legendFormat": "Digests"
+        }
+      ]
+    },
+    {
+      "title": "Requests In-Progress",
+      "type": "gauge",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 32 },
+      "targets": [
+        {
+          "expr": "sum(copp_http_requests_in_progress) by (endpoint)",
+          "legendFormat": "{{ endpoint }}"
+        }
+      ]
+    },
+    {
+      "title": "Ingestion Rate & Status",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 36 },
+      "targets": [
+        {
+          "expr": "sum(rate(copp_ingestions_total[5m])) by (file_type, status)",
+          "legendFormat": "{{ file_type }} ({{ status }})"
+        }
+      ]
+    },
+    {
+      "title": "Memory Growth Over Time",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 36 },
+      "targets": [
+        {
+          "expr": "copp_active_memory_count",
+          "legendFormat": "Total Memories"
+        }
+      ]
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["copp", "observability"],
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "type": "constant",
+        "current": { "value": "copp" },
+        "description": "Metrics namespace prefix"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "title": "COPP Platform Observability",
+  "uid": "copp-observability-main",
+  "version": 1
+}
