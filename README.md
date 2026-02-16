@@ -4,6 +4,18 @@ Moufida is a local-first multimodal knowledge platform built around a transparen
 
 In Tunisian Arabic, “Moufida” conveys usefulness/helpfulness, which matches the product’s goal.
 
+## Demo Video
+
+[![Demo Video](https://img.youtube.com/vi/buj0D42mCXk/0.jpg)](https://www.youtube.com/watch?v=buj0D42mCXk)
+
+## Screenshots
+
+![Screenshot 1](screenshots/Screenshot_20260216_185032.png)
+![Screenshot 2](screenshots/Screenshot_20260216_185100.png)
+![Screenshot 3](screenshots/Screenshot_20260216_185115.png)
+![Screenshot 4](screenshots/Screenshot_20260216_185133.png)
+![Screenshot 5](screenshots/Screenshot_20260216_185158.png)
+
 ## Why this project is privacy-first
 
 This stack is designed so your data pipeline stays local by default:
@@ -60,14 +72,14 @@ This project uses a modified Qdrant fork (XQdrant) to support similarity-score e
 
 ## Services
 
-| Service | Path | Default Port | Purpose |
-|---|---|---:|---|
-| Retrieval | `backend/retrieval_service` | 8100 | Ingestion, embeddings, graph, metadata, chat persistence |
-| Organisation | `backend/organisation_service` | 8200 | Natural-language file organisation and move plans |
-| Copilot Voice | `backend/copilot_service` | 8300 | LLM chat + STT + TTS + voice pipeline |
-| Search | `backend/search_service` | 8400 | Semantic + agent-powered explainable search |
-| Knowledge Gap | `backend/knowledge_gap` | 8000 | Gap detection and resolution APIs |
-| UI (Next.js + Tauri) | `ui` | 3000 (web dev) | Overlay interface and install/deploy UI |
+| Service              | Path                           |   Default Port | Purpose                                                  |
+| -------------------- | ------------------------------ | -------------: | -------------------------------------------------------- |
+| Retrieval            | `backend/retrieval_service`    |           8100 | Ingestion, embeddings, graph, metadata, chat persistence |
+| Organisation         | `backend/organisation_service` |           8200 | Natural-language file organisation and move plans        |
+| Copilot Voice        | `backend/copilot_service`      |           8300 | LLM chat + STT + TTS + voice pipeline                    |
+| Search               | `backend/search_service`       |           8400 | Semantic + agent-powered explainable search              |
+| Knowledge Gap        | `backend/knowledge_gap`        |           8000 | Gap detection and resolution APIs                        |
+| UI (Next.js + Tauri) | `ui`                           | 3000 (web dev) | Overlay interface and install/deploy UI                  |
 
 ## Install website
 
