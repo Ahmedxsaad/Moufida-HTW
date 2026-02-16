@@ -8,6 +8,11 @@ In Tunisian Arabic, “Moufida” conveys usefulness/helpfulness, which matches 
 
 [![Demo Video](https://img.youtube.com/vi/buj0D42mCXk/0.jpg)](https://www.youtube.com/watch?v=buj0D42mCXk)
 
+
+## Install website
+
+- https://medtech.ahmedxsaad.me
+  
 ## Screenshots
 
 ![Screenshot 1](screenshots/Screenshot_20260216_185032.png)
@@ -80,10 +85,6 @@ This project uses a modified Qdrant fork (XQdrant) to support similarity-score e
 | Search               | `backend/search_service`       |           8400 | Semantic + agent-powered explainable search              |
 | Knowledge Gap        | `backend/knowledge_gap`        |           8000 | Gap detection and resolution APIs                        |
 | UI (Next.js + Tauri) | `ui`                           | 3000 (web dev) | Overlay interface and install/deploy UI                  |
-
-## Install website
-
-- https://medtech.ahmedxsaad.me
 
 ## Quick start
 
